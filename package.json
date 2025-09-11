@@ -1,0 +1,35 @@
+{
+  "name": "http3",
+  "version": "0.1.0",
+  "description": "HTTP/3 module for Node.js using experimental QUIC support",
+  "type": "module",
+  "main": "src/lib/http3.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --experimental-quic --test tests/**/*.js",
+    "test:contract": "node --experimental-quic --test tests/contract/*.js",
+    "test:integration": "node --experimental-quic --test tests/integration/*.js",
+    "test:unit": "node --experimental-quic --test tests/unit/*.js",
+    "test:performance": "node --experimental-quic --test tests/performance/*.js",
+    "lint": "eslint src/ tests/",
+    "dev": "node --experimental-quic",
+    "debug": "node --experimental-quic --inspect src/cli/http3_debug.js"
+  },
+  "keywords": [
+    "http3",
+    "quic",
+    "http",
+    "protocol",
+    "network",
+    "server",
+    "client"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "eslint": "^8.0.0"
+  },
+  "dependencies": {}
+}
