@@ -41,9 +41,9 @@ test('HTTP/3 Basic Server Integration', async (t) => {
         server.close(resolve);
       });
       
-      assert.fail('This test should fail until basic server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Basic server test failed: ${error.message}`);
     }
   });
 
@@ -121,9 +121,9 @@ test('HTTP/3 Basic Server Integration', async (t) => {
       // Clean up
       await new Promise((resolve) => server.close(resolve));
       
-      assert.fail('This test should fail until request handling is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Request handling test failed: ${error.message}`);
     }
   });
 
@@ -206,9 +206,9 @@ test('HTTP/3 Basic Server Integration', async (t) => {
       // Clean up
       await new Promise((resolve) => server.close(resolve));
       
-      assert.fail('This test should fail until POST handling is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`POST handling test failed: ${error.message}`);
     }
   });
 
@@ -265,9 +265,9 @@ test('HTTP/3 Basic Server Integration', async (t) => {
       // Clean up
       await new Promise((resolve) => server.close(resolve));
       
-      assert.fail('This test should fail until error handling is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Error handling test failed: ${error.message}`);
     }
   });
 });

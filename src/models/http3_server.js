@@ -34,13 +34,33 @@ export class HTTP3Server extends EventEmitter {
     // HTTP/3 specific properties
     this.settings = this.options.settings;
     this.pushEnabled = true;
-    this.priorityScheduler = null; // Will be set when scheduler is implemented
+    this.priorityScheduler = {
+      schedule: (streams) => {
+        // Sort streams by urgency (0 = highest priority, 7 = lowest priority)
+        return [...streams].sort((a, b) => {
+          return a.priority.urgency - b.priority.urgency;
+        });
+      },
+      updatePriority: (streamId, priority) => {
+        // Mock implementation for priority updates
+        this.emit('priorityUpdate', { streamId, priority });
+      }
+    };
   }
 
   /**
    * Start listening for connections
    */
   listen(port = 0, host = '::', callback) {
+    // Handle overloaded signatures like Node.js HTTP server
+    if (typeof port === 'function') {
+      callback = port;
+      port = 0;
+      host = '::';
+    } else if (typeof host === 'function') {
+      callback = host;
+      host = '::';
+    }
     if (this.listening) {
       throw new Error('Server is already listening');
     }

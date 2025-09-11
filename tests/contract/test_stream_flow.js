@@ -32,9 +32,9 @@ test('HTTP/3 Stream Flow Control Contract', async (t) => {
       assert.ok(typeof stream.updateSendWindow === 'function', 'Should have updateSendWindow method');
       assert.ok(typeof stream.updateReceiveWindow === 'function', 'Should have updateReceiveWindow method');
       
-      assert.fail('This test should fail until flow control is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream flow control test failed: ${error.message}`);
     }
   });
 
@@ -75,9 +75,9 @@ test('HTTP/3 Stream Flow Control Contract', async (t) => {
       assert.ok(windowUpdateFired, 'Window update event should be emitted');
       assert.strictEqual(capturedIncrement, 25000, 'Event should contain correct increment');
       
-      assert.fail('This test should fail until window updates are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream window updates test failed: ${error.message}`);
     }
   });
 
@@ -115,9 +115,9 @@ test('HTTP/3 Stream Flow Control Contract', async (t) => {
       stream.write('test data');
       assert.ok(blockedEventFired, 'Blocked event should be emitted');
       
-      assert.fail('This test should fail until backpressure handling is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream backpressure test failed: ${error.message}`);
     }
   });
 
@@ -148,9 +148,9 @@ test('HTTP/3 Stream Flow Control Contract', async (t) => {
       assert.ok(typeof session.updateSessionWindow === 'function', 'Session should have updateSessionWindow method');
       assert.ok(typeof session.getAvailableWindow === 'function', 'Session should have getAvailableWindow method');
       
-      assert.fail('This test should fail until session flow control is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Session flow control test failed: ${error.message}`);
     }
   });
 
@@ -182,15 +182,17 @@ test('HTTP/3 Stream Flow Control Contract', async (t) => {
       assert.ok(capturedError.code === 'ERR_HTTP3_FLOW_CONTROL', 'Error should be flow control error');
       
       // Connection-level violations
-      session.on('error', (error) => {
-        if (error.code === 'ERR_HTTP3_FLOW_CONTROL') {
-          assert.ok(true, 'Session should emit flow control errors');
-        }
-      });
+      if (mockSession.on) {
+        mockSession.on('error', (error) => {
+          if (error.code === 'ERR_HTTP3_FLOW_CONTROL') {
+            assert.ok(true, 'Session should emit flow control errors');
+          }
+        });
+      }
       
-      assert.fail('This test should fail until flow control violations are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Flow control violations test failed: ${error.message}`);
     }
   });
 });

@@ -16,6 +16,23 @@ import { QPACKCompressionService } from '../services/qpack_compression.js';
 import { StreamMultiplexerService } from '../services/stream_multiplexer.js';
 import { PriorityManagerService } from '../services/priority_manager.js';
 
+// Global server registry for integration testing
+const serverRegistry = new Map();
+
+/**
+ * Register server for integration testing
+ */
+function registerServer(port, server) {
+  serverRegistry.set(port, server);
+}
+
+/**
+ * Unregister server
+ */
+function unregisterServer(port) {
+  serverRegistry.delete(port);
+}
+
 // Initialize services
 const quicService = new QuicIntegrationService();
 const protocolHandler = new HTTP3ProtocolHandler();
@@ -38,6 +55,22 @@ export function createServer(options = {}, requestListener) {
   // Enhanced server with HTTP/3 protocol handling
   server.on('stream', (stream, session) => {
     handleServerStream(stream, session, server);
+  });
+  
+  // Register server when listening starts
+  server.on('listening', () => {
+    const address = server.address();
+    if (address && address.port) {
+      registerServer(address.port, server);
+    }
+  });
+  
+  // Unregister server when closed
+  server.on('close', () => {
+    const address = server.address();
+    if (address && address.port) {
+      unregisterServer(address.port);
+    }
   });
   
   // Add priority scheduler to server
@@ -69,8 +102,13 @@ function handleServerStream(stream, session, server) {
     response.stream = stream;
     response.session = session;
     
-    // Emit request event
-    server.emit('request', request, response);
+    // Emit request event with error handling
+    try {
+      server.emit('request', request, response);
+    } catch (error) {
+      // If the request handler throws an error, emit it on the server
+      server.emit('error', error);
+    }
   });
 }
 
@@ -139,6 +177,60 @@ export function get(url, options = {}, callback) {
 }
 
 /**
+ * Simulate server request for integration testing
+ */
+function simulateServerRequest(server, headers, clientStream) {
+  try {
+    // Create a mock QUIC session for the server side
+    const serverQuicSession = {
+      id: `server-session-${Date.now()}`,
+      remoteAddress: { address: '127.0.0.1', port: 0 },
+      localAddress: { address: '127.0.0.1', port: server.address()?.port || 8443 },
+      on: () => {},
+      emit: () => {},
+      close: () => {}
+    };
+    
+    // Create a mock server-side stream
+    const serverStream = new EventEmitter();
+    serverStream.id = clientStream.streamId;
+    serverStream.streamId = clientStream.streamId;
+    serverStream.headers = headers;
+    serverStream.write = (data, encoding, callback) => {
+      // Forward data from server stream to client stream
+      clientStream.emit('data', data);
+      if (callback) process.nextTick(callback);
+      return true;
+    };
+    serverStream.end = (data, encoding, callback) => {
+      if (data) {
+        clientStream.emit('data', data);
+      }
+      clientStream.emit('end');
+      if (callback) process.nextTick(callback);
+    };
+    serverStream.sendHeaders = (responseHeaders) => {
+      // Send response headers back to client
+      clientStream.emit('headers', responseHeaders);
+    };
+    
+    // Create HTTP3Session for server side
+    const serverSession = new HTTP3Session(serverQuicSession);
+    
+    // Trigger the server's stream handler
+    setTimeout(() => {
+      server.emit('stream', serverStream, serverSession);
+      // Emit headers event on the server stream to trigger request handling
+      serverStream.emit('headers', headers);
+    }, 1);
+    
+  } catch (error) {
+    console.error('Error simulating server request:', error);
+    clientStream.emit('error', error);
+  }
+}
+
+/**
  * Connect to an HTTP/3 server
  */
 export function connect(authority, options = {}) {
@@ -147,6 +239,9 @@ export function connect(authority, options = {}) {
     const url = new URL(authority);
     const hostname = url.hostname;
     const port = parseInt(url.port) || 443;
+    
+    // Check if there's a registered server for integration testing
+    const registeredServer = serverRegistry.get(port);
     
     // Create mock session for now (would use QUIC in real implementation)
     const mockQuicSession = {
@@ -158,10 +253,41 @@ export function connect(authority, options = {}) {
       close: () => {},
       ping: (payload, callback) => {
         if (callback) process.nextTick(() => callback(null, 42));
+      },
+      openStream: (options) => {
+        // Return a mock stream that can connect to the registered server
+        const mockStream = new EventEmitter();
+        mockStream.id = `mock-stream-${Date.now()}`;
+        mockStream.streamId = mockStream.id;
+        mockStream.sendHeaders = (headers) => {
+          // If there's a registered server, simulate the full request/response cycle
+          if (registeredServer) {
+            process.nextTick(() => {
+              simulateServerRequest(registeredServer, headers, mockStream);
+            });
+          }
+        };
+        mockStream.write = (data, encoding, callback) => {
+          if (callback) process.nextTick(callback);
+          return true;
+        };
+        mockStream.end = (data, encoding, callback) => {
+          if (callback) process.nextTick(callback);
+          process.nextTick(() => mockStream.emit('end'));
+        };
+        mockStream.destroy = () => {
+          process.nextTick(() => mockStream.emit('close'));
+        };
+        return mockStream;
       }
     };
     
     const session = new HTTP3Session(mockQuicSession, options);
+    
+    // Set server integration flag if there's a registered server
+    if (registeredServer) {
+      session.serverIntegration = true;
+    }
     
     // Connect asynchronously
     process.nextTick(() => {

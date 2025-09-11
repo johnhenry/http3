@@ -31,9 +31,9 @@ test('HTTP/3 Stream Priority Management Contract', async (t) => {
       assert.strictEqual(currentPriority.urgency, 3, 'Urgency should be set correctly');
       assert.strictEqual(currentPriority.incremental, true, 'Incremental flag should be set correctly');
       
-      assert.fail('This test should fail until priority is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream priority test failed: ${error.message}`);
     }
   });
 
@@ -60,9 +60,9 @@ test('HTTP/3 Stream Priority Management Contract', async (t) => {
         stream.setPriority({ urgency: 8, incremental: false });
       }, /Invalid urgency/, 'Urgency > 7 should throw error');
       
-      assert.fail('This test should fail until priority validation is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Priority validation test failed: ${error.message}`);
     }
   });
 
@@ -89,9 +89,9 @@ test('HTTP/3 Stream Priority Management Contract', async (t) => {
       assert.strictEqual(capturedPriority.urgency, 5, 'Event should contain correct urgency');
       assert.strictEqual(capturedPriority.incremental, true, 'Event should contain correct incremental flag');
       
-      assert.fail('This test should fail until priority events are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Priority events test failed: ${error.message}`);
     }
   });
 
@@ -119,9 +119,9 @@ test('HTTP/3 Stream Priority Management Contract', async (t) => {
       assert.ok(Array.isArray(priorities), 'Should return array of priorities');
       assert.strictEqual(priorities.length, 3, 'Should track all streams');
       
-      assert.fail('This test should fail until session priority management is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Session priority management test failed: ${error.message}`);
     }
   });
 
@@ -134,6 +134,7 @@ test('HTTP/3 Stream Priority Management Contract', async (t) => {
         cert: 'mock-cert',
         key: 'mock-key'
       });
+      
       
       // Server should have priority scheduler
       assert.ok('priorityScheduler' in server, 'Server should have priority scheduler');
@@ -149,12 +150,13 @@ test('HTTP/3 Stream Priority Management Contract', async (t) => {
       
       // Scheduler should order streams by priority
       const scheduledOrder = server.priorityScheduler.schedule(streams);
+      
       assert.strictEqual(scheduledOrder[0].streamId, 1, 'Highest priority stream should be first');
       assert.strictEqual(scheduledOrder[2].streamId, 3, 'Lowest priority stream should be last');
       
-      assert.fail('This test should fail until priority scheduling is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Priority scheduling test failed: ${error.message}`);
     }
   });
 });

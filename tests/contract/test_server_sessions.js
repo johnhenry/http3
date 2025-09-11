@@ -41,9 +41,9 @@ test('HTTP/3 Server Session Management Contract', async (t) => {
         assert.ok(session, 'Session should be provided with error');
       });
       
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server session test failed: ${error.message}`);
     }
   });
 
@@ -66,9 +66,9 @@ test('HTTP/3 Server Session Management Contract', async (t) => {
       assert.ok(server.settings, 'Server should have settings property');
       assert.strictEqual(server.settings.maxHeaderListSize, 16384, 'Custom settings should be applied');
       
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server session test failed: ${error.message}`);
     }
   });
 
@@ -96,9 +96,9 @@ test('HTTP/3 Server Session Management Contract', async (t) => {
         });
       });
       
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server session test failed: ${error.message}`);
     }
   });
 
@@ -125,9 +125,9 @@ test('HTTP/3 Server Session Management Contract', async (t) => {
         assert.ok(true, 'Close event should be emitted');
       });
       
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server session test failed: ${error.message}`);
     }
   });
 });

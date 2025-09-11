@@ -1,6 +1,6 @@
 {
-  "name": "http3",
-  "version": "0.1.0",
+  "name": "aitch-tee-tee-pee-three",
+  "version": "0.0.0",
   "description": "HTTP/3 module for Node.js using experimental QUIC support",
   "type": "module",
   "main": "src/lib/http3.js",

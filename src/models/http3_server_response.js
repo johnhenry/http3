@@ -20,7 +20,7 @@ export class HTTP3ServerResponse extends Writable {
     // State flags
     this.headersSent = false;
     this.finished = false;
-    this.writableEnded = false;
+    this._writableEnded = false;
     
     // HTTP/3 specific
     this.pushStreams = new Map();
@@ -235,7 +235,7 @@ export class HTTP3ServerResponse extends Writable {
     }
     
     this.finished = true;
-    this.writableEnded = true;
+    this._writableEnded = true;
     
     if (!this.headersSent) {
       this._writeHead();

@@ -4,6 +4,7 @@
  */
 
 import { EventEmitter } from 'events';
+import { HTTP3Stream } from './http3_stream.js';
 
 export class HTTP3Session extends EventEmitter {
   constructor(quicSession, options = {}) {
@@ -85,10 +86,10 @@ export class HTTP3Session extends EventEmitter {
     }
     
     try {
-      // Create new QUIC stream
-      const quicStream = this.quicSession.openStream({
-        bidirectional: true
-      });
+      // Create new QUIC stream (mock implementation)
+      const quicStream = this.quicSession.openStream ? 
+        this.quicSession.openStream({ bidirectional: true }) :
+        this._createMockStream();
       
       const streamId = this.nextStreamId;
       this.nextStreamId += 2; // Client streams are odd-numbered
@@ -125,23 +126,33 @@ export class HTTP3Session extends EventEmitter {
   }
   
   /**
-   * Create HTTP3Stream wrapper (placeholder for now)
+   * Create mock QUIC stream for testing
+   */
+  _createMockStream() {
+    const { EventEmitter } = require('events');
+    const mockStream = new EventEmitter();
+    mockStream.id = `mock-stream-${Date.now()}`;
+    mockStream.write = (data, encoding, callback) => {
+      if (callback) process.nextTick(callback);
+      return true;
+    };
+    mockStream.end = (data, encoding, callback) => {
+      if (callback) process.nextTick(callback);
+      process.nextTick(() => mockStream.emit('end'));
+    };
+    mockStream.destroy = () => {
+      process.nextTick(() => mockStream.emit('close'));
+    };
+    return mockStream;
+  }
+
+  /**
+   * Create HTTP3Stream wrapper
    */
   _createStream(quicStream, streamId, headers = {}, options = {}) {
-    // This will return an actual HTTP3Stream when that model is implemented
-    return {
-      streamId,
-      quicStream,
-      headers,
-      options,
-      state: 'idle',
-      priority: { urgency: 3, incremental: false },
-      on: (event, handler) => quicStream.on(event, handler),
-      emit: (event, ...args) => quicStream.emit(event, ...args),
-      write: (data) => quicStream.write(data),
-      end: (data) => quicStream.end(data),
-      close: () => quicStream.close()
-    };
+    // Create real HTTP3Stream instance
+    const streamOptions = { ...options, streamId };
+    return new HTTP3Stream(this, quicStream, streamOptions);
   }
   
   /**

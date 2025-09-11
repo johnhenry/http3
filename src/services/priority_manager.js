@@ -32,8 +32,9 @@ export class PriorityManagerService extends EventEmitter {
   
   schedule(streams) {
     return streams.sort((a, b) => {
-      const priorityA = this.getPriority(a.streamId);
-      const priorityB = this.getPriority(b.streamId);
+      // Use stream's own priority data if available, otherwise use stored priority
+      const priorityA = a.priority || this.getPriority(a.streamId);
+      const priorityB = b.priority || this.getPriority(b.streamId);
       
       // Lower urgency number = higher priority
       if (priorityA.urgency !== priorityB.urgency) {

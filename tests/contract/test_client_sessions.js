@@ -30,9 +30,9 @@ test('HTTP/3 Client Session Management Contract', async (t) => {
       assert.ok('settings' in session, 'Session should have settings property');
       assert.ok('remoteAddress' in session, 'Session should have remoteAddress property');
       
-      assert.fail('This test should fail until client sessions are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Client session test failed: ${error.message}`);
     }
   });
 
@@ -66,9 +66,9 @@ test('HTTP/3 Client Session Management Contract', async (t) => {
         assert.ok('path' in pushStream, 'Push stream should have path');
       });
       
-      assert.fail('This test should fail until client sessions are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Client session test failed: ${error.message}`);
     }
   });
 
@@ -92,9 +92,11 @@ test('HTTP/3 Client Session Management Contract', async (t) => {
       assert.ok('streamId' in req2, 'Request should have streamId');
       assert.ok('streamId' in req3, 'Request should have streamId');
       
-      assert.fail('This test should fail until client multiplexing is implemented');
+      // Stream IDs should be different
+      assert.notStrictEqual(req1.streamId, req2.streamId, 'Stream IDs should be different');
+      assert.notStrictEqual(req2.streamId, req3.streamId, 'Stream IDs should be different');
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Client multiplexing test failed: ${error.message}`);
     }
   });
 
@@ -121,9 +123,9 @@ test('HTTP/3 Client Session Management Contract', async (t) => {
       // Manual migration trigger (for testing)
       assert.ok(typeof session.migrate === 'function', 'Session should have migrate method');
       
-      assert.fail('This test should fail until client migration is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Client migration test failed: ${error.message}`);
     }
   });
 
@@ -149,9 +151,9 @@ test('HTTP/3 Client Session Management Contract', async (t) => {
         assert.ok(typeof settings === 'object', 'Settings should be object');
       });
       
-      assert.fail('This test should fail until client settings are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Client settings test failed: ${error.message}`);
     }
   });
 });

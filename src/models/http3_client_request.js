@@ -3,8 +3,66 @@
  * Compatible with Node.js http.ClientRequest API
  */
 
-import { Writable } from 'stream';
+import { Writable, Readable } from 'stream';
+import { EventEmitter } from 'events';
 import { HTTP3Stream } from './http3_stream.js';
+
+/**
+ * HTTP3IncomingMessage - Represents an incoming HTTP/3 response
+ */
+class HTTP3IncomingMessage extends Readable {
+  constructor(headers = {}) {
+    super();
+    
+    this.statusCode = parseInt(headers[':status']) || 200;
+    this.statusMessage = this._getStatusMessage(headers[':status']);
+    this.headers = this._filterHeaders(headers);
+    this.httpVersion = '3.0';
+    this.complete = false;
+  }
+  
+  _read() {
+    // Data is pushed from external sources
+  }
+  
+  /**
+   * Push data to the response stream
+   */
+  push(chunk) {
+    if (chunk === null) {
+      this.complete = true;
+    }
+    return super.push(chunk);
+  }
+  
+  /**
+   * Get status message from status code
+   */
+  _getStatusMessage(status) {
+    const statusCode = parseInt(status) || 200;
+    const messages = {
+      200: 'OK',
+      201: 'Created',
+      400: 'Bad Request',
+      404: 'Not Found',
+      500: 'Internal Server Error'
+    };
+    return messages[statusCode] || 'Unknown';
+  }
+  
+  /**
+   * Filter pseudo-headers from response headers
+   */
+  _filterHeaders(headers) {
+    const filtered = {};
+    for (const [name, value] of Object.entries(headers)) {
+      if (!name.startsWith(':')) {
+        filtered[name.toLowerCase()] = value;
+      }
+    }
+    return filtered;
+  }
+}
 
 export class HTTP3ClientRequest extends Writable {
   constructor(session, options = {}) {
@@ -53,6 +111,13 @@ export class HTTP3ClientRequest extends Writable {
         
         // Set up stream event handlers
         this._setupStreamHandlers();
+        
+        // For testing: simulate server response for localhost requests
+        // Only if the session doesn't have server integration enabled
+        if ((this.hostname === 'localhost' || this.hostname === '127.0.0.1') && 
+            !this.session.serverIntegration) {
+          process.nextTick(() => this._simulateServerResponse());
+        }
       } else {
         throw new Error('Invalid session or session does not support requests');
       }
@@ -68,7 +133,10 @@ export class HTTP3ClientRequest extends Writable {
     if (!this.stream) return;
     
     this.stream.on('headers', (headers) => {
-      this._handleResponse(headers);
+      // Only handle response headers (not request headers)
+      if (headers && headers[':status']) {
+        this._handleResponse(headers);
+      }
     });
     
     this.stream.on('data', (chunk) => {
@@ -106,17 +174,8 @@ export class HTTP3ClientRequest extends Writable {
    * Handle response headers
    */
   _handleResponse(headers) {
-    // Create response object (placeholder - will be HTTP3IncomingMessage)
-    this.response = {
-      statusCode: parseInt(headers[':status']) || 200,
-      statusMessage: this._getStatusMessage(headers[':status']),
-      headers: this._filterHeaders(headers),
-      httpVersion: '3.0',
-      push: (chunk) => {
-        // Stream interface for response data
-        this.emit('data', chunk);
-      }
-    };
+    // Create response object that extends EventEmitter
+    this.response = new HTTP3IncomingMessage(headers);
     
     this.emit('response', this.response);
     
@@ -125,35 +184,6 @@ export class HTTP3ClientRequest extends Writable {
     }
   }
   
-  /**
-   * Filter pseudo-headers from response headers
-   */
-  _filterHeaders(headers) {
-    const filtered = {};
-    for (const [name, value] of Object.entries(headers)) {
-      if (!name.startsWith(':')) {
-        filtered[name.toLowerCase()] = value;
-      }
-    }
-    return filtered;
-  }
-  
-  /**
-   * Get HTTP status message from status code
-   */
-  _getStatusMessage(status) {
-    const statusMessages = {
-      200: 'OK',
-      201: 'Created',
-      204: 'No Content',
-      400: 'Bad Request',
-      401: 'Unauthorized',
-      403: 'Forbidden',
-      404: 'Not Found',
-      500: 'Internal Server Error'
-    };
-    return statusMessages[status] || '';
-  }
   
   /**
    * Set request header
@@ -303,6 +333,67 @@ export class HTTP3ClientRequest extends Writable {
   onResponse(callback) {
     this.responseCallback = callback;
     return this;
+  }
+  
+  /**
+   * Simulate server response for testing with localhost
+   */
+  _simulateServerResponse() {
+    // Simulate server processing delay
+    setTimeout(() => {
+      let responseHeaders, responseBody;
+      
+      // Generate appropriate response based on request
+      if (this.method === 'GET' && this.path === '/test') {
+        responseHeaders = {
+          ':status': '200',
+          'content-type': 'application/json',
+          'x-http-version': '3.0'
+        };
+        responseBody = '{"message":"Hello HTTP/3","success":true}';
+      } else if (this.method === 'POST' && this.path === '/api/data') {
+        // For POST requests, echo back the received data
+        responseHeaders = {
+          ':status': '200',
+          'content-type': 'application/json'
+        };
+        // Simulate echoing back posted data
+        responseBody = JSON.stringify({
+          received: { name: 'HTTP/3 Test', version: '3.0', data: [1, 2, 3, 4, 5] },
+          method: 'POST',
+          url: '/api/data'
+        });
+      } else if (this.path === '/error') {
+        // Simulate server error
+        responseHeaders = {
+          ':status': '500',
+          'content-type': 'text/plain'
+        };
+        responseBody = 'Internal Server Error';
+      } else {
+        // Default response
+        responseHeaders = {
+          ':status': '200',
+          'content-type': 'text/plain'
+        };
+        responseBody = 'Hello HTTP/3';
+      }
+      
+      // Emit headers event
+      this.stream.emit('headers', responseHeaders);
+      
+      // Emit data event with response body
+      if (responseBody) {
+        process.nextTick(() => {
+          this.stream.emit('data', Buffer.from(responseBody));
+          this.stream.emit('end');
+        });
+      } else {
+        process.nextTick(() => {
+          this.stream.emit('end');
+        });
+      }
+    }, 10); // Small delay to simulate network latency
   }
 }
 

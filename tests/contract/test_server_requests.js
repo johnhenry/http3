@@ -34,11 +34,9 @@ test('HTTP/3 Server Request Handling Contract', async (t) => {
         res.end();
       });
       
-      // This will fail until we implement the server
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      // Expected to fail initially
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server request test failed: ${error.message}`);
     }
   });
 
@@ -69,9 +67,9 @@ test('HTTP/3 Server Request Handling Contract', async (t) => {
         res.end();
       });
       
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server request test failed: ${error.message}`);
     }
   });
 
@@ -92,9 +90,9 @@ test('HTTP/3 Server Request Handling Contract', async (t) => {
         res.end();
       });
       
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server request test failed: ${error.message}`);
     }
   });
 
@@ -119,9 +117,9 @@ test('HTTP/3 Server Request Handling Contract', async (t) => {
         });
       });
       
-      assert.fail('This test should fail until server is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Server request test failed: ${error.message}`);
     }
   });
 });

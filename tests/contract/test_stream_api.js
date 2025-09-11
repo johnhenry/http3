@@ -28,9 +28,9 @@ test('HTTP/3 Stream Lifecycle API Contract', async (t) => {
       // Stream states
       assert.ok(['idle', 'open', 'halfClosed', 'closed'].includes(stream.state), 'Stream should have valid state');
       
-      assert.fail('This test should fail until streams are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream API test failed: ${error.message}`);
     }
   });
 
@@ -79,9 +79,9 @@ test('HTTP/3 Stream Lifecycle API Contract', async (t) => {
         assert.ok('incremental' in priority, 'Priority should have incremental flag');
       });
       
-      assert.fail('This test should fail until streams are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream API test failed: ${error.message}`);
     }
   });
 
@@ -107,9 +107,9 @@ test('HTTP/3 Stream Lifecycle API Contract', async (t) => {
       assert.ok(typeof stream.pause === 'function', 'Stream should have pause method');
       assert.ok(typeof stream.resume === 'function', 'Stream should have resume method');
       
-      assert.fail('This test should fail until streams are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream API test failed: ${error.message}`);
     }
   });
 
@@ -136,9 +136,9 @@ test('HTTP/3 Stream Lifecycle API Contract', async (t) => {
       
       stream.sendHeaders(headers);
       
-      assert.fail('This test should fail until streams are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream API test failed: ${error.message}`);
     }
   });
 
@@ -167,9 +167,9 @@ test('HTTP/3 Stream Lifecycle API Contract', async (t) => {
         assert.ok(true, 'Stream should emit blocked event');
       });
       
-      assert.fail('This test should fail until streams are implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Stream API test failed: ${error.message}`);
     }
   });
 });

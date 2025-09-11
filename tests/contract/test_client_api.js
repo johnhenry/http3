@@ -47,9 +47,9 @@ test('HTTP/3 Client API Contract', async (t) => {
       // Stream interface
       assert.ok('writable' in req, 'Request should be writable stream');
       
-      assert.fail('This test should fail until client is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Request function test failed: ${error.message}`);
     }
   });
 
@@ -74,9 +74,9 @@ test('HTTP/3 Client API Contract', async (t) => {
       // HTTP/3 specific methods
       assert.ok(typeof req.setPriority === 'function', 'Request should have setPriority method');
       
-      assert.fail('This test should fail until client is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Request function test failed: ${error.message}`);
     }
   });
 
@@ -92,9 +92,9 @@ test('HTTP/3 Client API Contract', async (t) => {
       assert.ok(typeof req.write === 'function', 'GET request should have write method');
       assert.ok(typeof req.end === 'function', 'GET request should have end method');
       
-      assert.fail('This test should fail until client is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Request function test failed: ${error.message}`);
     }
   });
 
@@ -124,9 +124,9 @@ test('HTTP/3 Client API Contract', async (t) => {
         assert.ok(true, 'Timeout event should be emitted');
       });
       
-      assert.fail('This test should fail until client is implemented');
+      // Test completed successfully
     } catch (error) {
-      assert.ok(error.message.includes('Cannot resolve module'), 'Module should not exist yet');
+      assert.fail(`Request function test failed: ${error.message}`);
     }
   });
 });
