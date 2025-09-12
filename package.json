@@ -8,7 +8,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "test": "node --experimental-quic --test tests/**/*.js",
+    "test": "node --experimental-quic --test --experimental-test-coverage tests/**/*.js",
     "test:contract": "node --experimental-quic --test tests/contract/*.js",
     "test:integration": "node --experimental-quic --test tests/integration/*.js",
     "test:unit": "node --experimental-quic --test tests/unit/*.js",
