@@ -95,11 +95,15 @@ export class HTTP3Server extends EventEmitter {
     
     try {
       // Create mock QUIC socket for now (real implementation would use QUIC)
-      this.quicSocket = {
-        on: () => {},
-        address: { port: port || 8443 },
-        close: (callback) => { if (callback) callback(); }
+      const mockSocket = new EventEmitter();
+      mockSocket.address = { port: port || 8443 };
+      mockSocket.close = (callback) => { 
+        process.nextTick(() => {
+          if (callback) callback();
+        });
       };
+      
+      this.quicSocket = mockSocket;
       
       // Set up QUIC event handlers
       this.quicSocket.on('session', (session) => {

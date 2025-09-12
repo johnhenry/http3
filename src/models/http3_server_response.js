@@ -271,6 +271,21 @@ export class HTTP3ServerResponse extends Writable {
   }
   
   /**
+   * Final method called when stream ends
+   */
+  _final(callback) {
+    // End the underlying HTTP/3 stream
+    if (this.stream && typeof this.stream.end === 'function') {
+      this.stream.end(null, null, callback);
+    } else {
+      // If no stream, just call the callback
+      process.nextTick(callback);
+    }
+    
+    this.finished = true;
+  }
+  
+  /**
    * Set response timeout
    */
   setTimeout(timeout, callback) {

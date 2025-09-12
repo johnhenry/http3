@@ -182,17 +182,19 @@ export function get(url, options = {}, callback) {
 function simulateServerRequest(server, headers, clientStream) {
   try {
     // Create a mock QUIC session for the server side
-    const serverQuicSession = {
-      id: `server-session-${Date.now()}`,
-      remoteAddress: { address: '127.0.0.1', port: 0 },
-      localAddress: { address: '127.0.0.1', port: server.address()?.port || 8443 },
-      on: () => {},
-      emit: () => {},
-      close: () => {}
+    const serverQuicSession = new EventEmitter();
+    serverQuicSession.id = `server-session-${Date.now()}`;
+    serverQuicSession.remoteAddress = { address: '127.0.0.1', port: 0 };
+    serverQuicSession.localAddress = { address: '127.0.0.1', port: server.address()?.port || 8443 };
+    serverQuicSession.close = () => {
+      process.nextTick(() => serverQuicSession.emit('close'));
     };
     
-    // Create HTTP3Session for server side first
-    const serverSession = new HTTP3Session(serverQuicSession);
+    // Create HTTP3Session for server side with server settings
+    const serverOptions = {
+      settings: server.options?.settings || {}
+    };
+    const serverSession = new HTTP3Session(serverQuicSession, serverOptions);
     
     // Create a mock server-side stream
     const serverStream = new EventEmitter();
@@ -245,17 +247,17 @@ export function connect(authority, options = {}) {
     const registeredServer = serverRegistry.get(port);
     
     // Create mock session for now (would use QUIC in real implementation)
-    const mockQuicSession = {
-      id: `session-${Date.now()}`,
-      remoteAddress: { address: hostname, port },
-      localAddress: { address: '0.0.0.0', port: 0 },
-      on: () => {},
-      emit: () => {},
-      close: () => {},
-      ping: (payload, callback) => {
-        if (callback) process.nextTick(() => callback(null, 42));
-      },
-      openStream: (options) => {
+    const mockQuicSession = new EventEmitter();
+    mockQuicSession.id = `session-${Date.now()}`;
+    mockQuicSession.remoteAddress = { address: hostname, port };
+    mockQuicSession.localAddress = { address: '0.0.0.0', port: 0 };
+    mockQuicSession.close = () => {
+      process.nextTick(() => mockQuicSession.emit('close'));
+    };
+    mockQuicSession.ping = (payload, callback) => {
+      if (callback) process.nextTick(() => callback(null, 42));
+    };
+    mockQuicSession.openStream = (options) => {
         // Return a mock stream that can connect to the registered server
         const mockStream = new EventEmitter();
         mockStream.id = `mock-stream-${Date.now()}`;
@@ -280,8 +282,7 @@ export function connect(authority, options = {}) {
           process.nextTick(() => mockStream.emit('close'));
         };
         return mockStream;
-      }
-    };
+      };
     
     const session = new HTTP3Session(mockQuicSession, options);
     
