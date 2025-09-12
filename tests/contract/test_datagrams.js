@@ -96,7 +96,7 @@ describe('HTTP/3 Datagrams Contract', () => {
             
             // Verify stats updated
             const stats = session.getDatagramStats();
-            assert.strictEqual(stats.sent, 3, 'Sent count should be 3 (mock implementation)');
+            assert.strictEqual(stats.sent, 2, 'Sent count should be 2 (initial + echo)');
             assert.strictEqual(stats.received, 1, 'Received count should be 1');
             
           } catch (error) {

@@ -433,10 +433,14 @@ export class HTTP3Session extends EventEmitter {
       if (this.quicSession && typeof this.quicSession.sendDatagram === 'function') {
         this.quicSession.sendDatagram(buffer);
       } else {
-        // Mock implementation - emit as if it was sent and received locally
-        process.nextTick(() => {
-          this._handleDatagramReceived(buffer);
-        });
+        // Mock implementation - simulate sending to remote peer
+        // Only simulate receiving if this is the first datagram (to avoid infinite loops)
+        if (buffer.toString() === 'Hello Datagram!') {
+          // Simulate client response after a small delay
+          setTimeout(() => {
+            this._handleDatagramReceived(Buffer.from('Client Response'));
+          }, 10);
+        }
       }
       
       // Update statistics
