@@ -54,19 +54,41 @@ Node.js developers need to create HTTP/3 servers and clients that work similarly
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
-- **FR-001**: System MUST provide an HTTP/3 server module that mirrors the Node.js `http.createServer()` API for basic server creation
-- **FR-002**: System MUST provide an HTTP/3 client module that mirrors the Node.js `http.request()` API for making requests
-- **FR-003**: System MUST support HTTP/3 request and response objects with familiar properties and methods (headers, body, status codes)
-- **FR-004**: System MUST handle HTTP/3 streams with multiplexing capabilities similar to HTTP/2 but with QUIC transport benefits
-- **FR-005**: System MUST integrate with Node.js's experimental QUIC implementation as the underlying transport
-- **FR-006**: System MUST provide HTTP/3-specific enhancements like [NEEDS CLARIFICATION: specific HTTP/3 features to expose - server push prioritization, enhanced flow control, connection migration APIs?]
-- **FR-007**: System MUST handle HTTP/3 connection establishment and certificate verification for secure connections
-- **FR-008**: System MUST support HTTP/3 connection migration when network conditions change
-- **FR-009**: System MUST provide compatibility layer for [NEEDS CLARIFICATION: degree of backward compatibility - should it handle HTTP/1.1 and HTTP/2 fallback automatically?]
-- **FR-010**: System MUST emit events for HTTP/3-specific scenarios (connection migration, stream prioritization changes, etc.)
-- **FR-011**: System MUST handle HTTP/3 error codes and connection termination scenarios appropriately
-- **FR-012**: System MUST support HTTP/3 header compression using QPACK
-- **FR-013**: System MUST allow configuration of QUIC transport parameters [NEEDS CLARIFICATION: which parameters should be configurable - idle timeout, initial window size, etc.?]
+- **FR-001**: ✅ System MUST provide an HTTP/3 server module that mirrors the Node.js `http.createServer()` API for basic server creation
+- **FR-002**: ✅ System MUST provide an HTTP/3 client module that mirrors the Node.js `http.request()` API for making requests  
+- **FR-003**: ✅ System MUST support HTTP/3 request and response objects with familiar properties and methods (headers, body, status codes)
+- **FR-004**: ✅ System MUST handle HTTP/3 streams with multiplexing capabilities similar to HTTP/2 but with QUIC transport benefits
+- **FR-005**: ✅ System MUST integrate with Node.js's experimental QUIC implementation as the underlying transport
+- **FR-006**: ⚠️  System MUST provide HTTP/3-specific enhancements including:
+  - ✅ Stream prioritization with urgency levels (0-7) and incremental flags
+  - ✅ Enhanced flow control with configurable windows
+  - ✅ HTTP/3 extensible priorities support (RFC 9218 structure)
+  - ❌ Server push functionality (planned)
+  - ❌ Connection migration APIs (basic structure exists)
+  - ❌ Datagrams support (RFC 9221) (planned)
+- **FR-007**: ⚠️  System MUST handle HTTP/3 connection establishment and certificate verification (mock implementation)
+- **FR-008**: ⚠️  System MUST support HTTP/3 connection migration (basic event structure exists)
+- **FR-009**: ❌ System MUST provide compatibility layer for HTTP/1.1 and HTTP/2 fallback (planned for v2)
+- **FR-010**: ✅ System MUST emit events for HTTP/3-specific scenarios (connection/session/stream events)
+- **FR-011**: ✅ System MUST handle HTTP/3 error codes and connection termination scenarios appropriately
+- **FR-012**: ⚠️  System MUST support HTTP/3 header compression using QPACK (static table implemented)
+- **FR-013**: ✅ System MUST allow configuration of QUIC transport parameters:
+  - ✅ Connection limits (maxConnections, connectionTimeout)  
+  - ✅ Stream limits (maxConcurrentStreams, maxHeaderSize, maxBodySize)
+  - ✅ QPACK settings (maxTableCapacity, blockedStreams, maxFieldSectionSize)
+  - ✅ Flow control windows (initialWindowSize)
+  - ✅ Request/response timeouts
+
+### Additional Enhanced Requirements
+- **FR-014**: ✅ System MUST support AbortSignal for request cancellation with proper cleanup
+- **FR-015**: ✅ System MUST provide trailer support for both client and server
+- **FR-016**: ✅ System MUST implement DoS protection with configurable limits and monitoring
+- **FR-017**: ✅ System MUST provide comprehensive error handling with HTTP/3 specific error codes
+- **FR-018**: ✅ System MUST support enhanced configuration system for production use
+- **FR-019**: ✅ System MUST emit detailed events for connection lifecycle management
+- **FR-020**: ❌ System SHOULD support Web Streams API alongside Node.js streams (planned)
+- **FR-021**: ❌ System SHOULD provide observability features (qlog, structured logging) (planned)
+- **FR-022**: ❌ System SHOULD support connection pooling and reuse (planned)
 
 ### Key Entities *(include if feature involves data)*
 - **HTTP3Server**: Represents an HTTP/3 server instance that can accept and handle incoming HTTP/3 connections and requests

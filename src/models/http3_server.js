@@ -5,6 +5,14 @@
 
 import { EventEmitter } from 'events';
 
+// Default constants (avoid circular import)
+const DEFAULT_CONSTANTS = {
+  DEFAULT_MAX_FIELD_SECTION_SIZE: 16384,
+  DEFAULT_MAX_TABLE_CAPACITY: 4096,
+  DEFAULT_MAX_BLOCKED_STREAMS: 100,
+  DEFAULT_MAX_CONCURRENT_STREAMS: 100
+};
+
 export class HTTP3Server extends EventEmitter {
   constructor(options = {}, requestListener) {
     super();
@@ -12,11 +20,26 @@ export class HTTP3Server extends EventEmitter {
     this.options = {
       cert: options.cert,
       key: options.key,
+      
+      // HTTP/3 Settings (RFC 9114)
       settings: {
-        maxHeaderListSize: 16384,
-        maxTableCapacity: 4096,
-        blockedStreams: 100,
+        maxFieldSectionSize: options.settings?.maxFieldSectionSize || DEFAULT_CONSTANTS.DEFAULT_MAX_FIELD_SECTION_SIZE,
+        qpackMaxTableCapacity: options.settings?.qpackMaxTableCapacity || DEFAULT_CONSTANTS.DEFAULT_MAX_TABLE_CAPACITY,
+        qpackBlockedStreams: options.settings?.qpackBlockedStreams || DEFAULT_CONSTANTS.DEFAULT_MAX_BLOCKED_STREAMS,
+        enableConnectProtocol: options.settings?.enableConnectProtocol || false,
+        h3Datagram: options.settings?.h3Datagram || false,
         ...options.settings
+      },
+      
+      // Connection limits for DoS protection
+      limits: {
+        maxConcurrentStreams: options.limits?.maxConcurrentStreams || DEFAULT_CONSTANTS.DEFAULT_MAX_CONCURRENT_STREAMS,
+        maxHeaderSize: options.limits?.maxHeaderSize || DEFAULT_CONSTANTS.DEFAULT_MAX_FIELD_SECTION_SIZE,
+        maxBodySize: options.limits?.maxBodySize || (1024 * 1024 * 10), // 10MB default
+        maxConnections: options.limits?.maxConnections || 1000,
+        connectionTimeout: options.limits?.connectionTimeout || 30000, // 30s
+        requestTimeout: options.limits?.requestTimeout || 30000, // 30s
+        ...options.limits
       }
     };
     
@@ -30,6 +53,11 @@ export class HTTP3Server extends EventEmitter {
     this.quicSocket = null;
     this.sessions = new Map();
     this.address_ = null;
+    
+    // Connection tracking for limits
+    this.connectionCount = 0;
+    this.streamCounts = new Map(); // sessionId -> streamCount
+    this.connectionTimeouts = new Map(); // sessionId -> timeoutId
     
     // HTTP/3 specific properties
     this.settings = this.options.settings;
@@ -157,10 +185,45 @@ export class HTTP3Server extends EventEmitter {
   }
   
   /**
+   * Check if connection limits are exceeded
+   */
+  _checkConnectionLimits() {
+    return this.connectionCount >= this.options.limits.maxConnections;
+  }
+  
+  /**
+   * Check if stream limits are exceeded for a session
+   */
+  _checkStreamLimits(sessionId) {
+    const streamCount = this.streamCounts.get(sessionId) || 0;
+    return streamCount >= this.options.limits.maxConcurrentStreams;
+  }
+  
+  /**
    * Handle new QUIC session
    */
   _handleSession(quicSession) {
     const sessionId = quicSession.id || `session-${Date.now()}-${Math.random()}`;
+    
+    // Check connection limits
+    if (this._checkConnectionLimits()) {
+      // Reject connection due to limits
+      const error = new Error('Connection limit exceeded');
+      error.code = 'HTTP3_EXCESSIVE_LOAD';
+      quicSession.close?.();
+      this.emit('connectionLimitExceeded', error);
+      return;
+    }
+    
+    // Track connection
+    this.connectionCount++;
+    this.streamCounts.set(sessionId, 0);
+    
+    // Set connection timeout
+    const timeoutId = setTimeout(() => {
+      this._cleanupSession(sessionId, 'timeout');
+    }, this.options.limits.connectionTimeout);
+    this.connectionTimeouts.set(sessionId, timeoutId);
     
     // Store session
     this.sessions.set(sessionId, quicSession);
@@ -170,24 +233,70 @@ export class HTTP3Server extends EventEmitter {
     
     // Handle session streams
     quicSession.on('stream', (stream) => {
-      this._handleStream(stream, quicSession);
+      this._handleStream(stream, quicSession, sessionId);
     });
     
     // Clean up on session close
     quicSession.on('close', () => {
-      this.sessions.delete(sessionId);
+      this._cleanupSession(sessionId, 'close');
     });
     
     // Handle session errors
     quicSession.on('error', (error) => {
+      this._cleanupSession(sessionId, 'error');
       this.emit('sessionError', error, quicSession);
     });
   }
   
   /**
+   * Clean up session and associated resources
+   */
+  _cleanupSession(sessionId, reason) {
+    // Remove from tracking
+    this.sessions.delete(sessionId);
+    this.streamCounts.delete(sessionId);
+    
+    // Clear timeout
+    const timeoutId = this.connectionTimeouts.get(sessionId);
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      this.connectionTimeouts.delete(sessionId);
+    }
+    
+    // Decrement connection count
+    if (this.connectionCount > 0) {
+      this.connectionCount--;
+    }
+    
+    this.emit('sessionCleanup', { sessionId, reason });
+  }
+  
+  /**
    * Handle new stream on session
    */
-  _handleStream(stream, session) {
+  _handleStream(stream, session, sessionId) {
+    // Check stream limits
+    if (this._checkStreamLimits(sessionId)) {
+      // Reset stream due to limits
+      const error = new Error('Stream limit exceeded');
+      error.code = 'HTTP3_STREAM_CREATION_ERROR';
+      stream.close?.();
+      this.emit('streamLimitExceeded', { sessionId, error });
+      return;
+    }
+    
+    // Increment stream count
+    const currentCount = this.streamCounts.get(sessionId) || 0;
+    this.streamCounts.set(sessionId, currentCount + 1);
+    
+    // Clean up stream count when stream closes
+    stream.on('close', () => {
+      const count = this.streamCounts.get(sessionId) || 0;
+      if (count > 0) {
+        this.streamCounts.set(sessionId, count - 1);
+      }
+    });
+    
     // This will be implemented with HTTP3IncomingMessage and HTTP3ServerResponse
     // For now, emit a basic request event
     this.emit('stream', stream, session);

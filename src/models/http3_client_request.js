@@ -81,6 +81,10 @@ export class HTTP3ClientRequest extends Writable {
     this.priority = options.priority || { urgency: 3, incremental: false };
     this.pushHandler = options.pushHandler || null;
     
+    // AbortSignal support
+    this.signal = options.signal || null;
+    this.abortHandler = null;
+    
     // Request state
     this.headersSent = false;
     this.finished = false;
@@ -95,8 +99,53 @@ export class HTTP3ClientRequest extends Writable {
     // Response handling
     this.responseCallback = null;
     
+    // Set up abort signal handling
+    this._setupAbortSignal();
+    
     // Initialize stream
     this._initializeStream();
+  }
+  
+  /**
+   * Set up AbortSignal handling
+   */
+  _setupAbortSignal() {
+    if (!this.signal) return;
+    
+    if (this.signal.aborted) {
+      // Already aborted
+      process.nextTick(() => this._handleAbort());
+      return;
+    }
+    
+    this.abortHandler = () => this._handleAbort();
+    this.signal.addEventListener('abort', this.abortHandler);
+  }
+  
+  /**
+   * Handle abort signal
+   */
+  _handleAbort() {
+    if (this.aborted) return;
+    
+    this.aborted = true;
+    
+    // Create abort error
+    const error = new Error('The operation was aborted');
+    error.name = 'AbortError';
+    error.code = 'ABORT_ERR';
+    
+    // Clean up
+    if (this.timeoutId) {
+      clearTimeout(this.timeoutId);
+    }
+    
+    if (this.stream) {
+      this.stream.close();
+    }
+    
+    // Emit abort error
+    this.emit('error', error);
   }
   
   /**
@@ -255,6 +304,11 @@ export class HTTP3ClientRequest extends Writable {
     
     this.aborted = true;
     
+    // Clean up abort signal listener
+    if (this.signal && this.abortHandler) {
+      this.signal.removeEventListener('abort', this.abortHandler);
+    }
+    
     if (this.timeoutId) {
       clearTimeout(this.timeoutId);
     }
@@ -264,6 +318,18 @@ export class HTTP3ClientRequest extends Writable {
     }
     
     this.emit('abort');
+  }
+  
+  /**
+   * Add trailing headers (trailers)
+   */
+  addTrailers(headers) {
+    if (!this.stream || typeof this.stream.addTrailers !== 'function') {
+      throw new Error('Cannot add trailers - stream does not support trailers');
+    }
+    
+    this.stream.addTrailers(headers);
+    return this;
   }
   
   /**
