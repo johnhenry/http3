@@ -121,37 +121,47 @@ export class HTTP3ServerResponse extends Writable {
    */
   push(path, headers = {}, callback) {
     if (!this.stream || !this.stream.session) {
-      throw new Error('Push not available - no active session');
+      const error = new Error('Push not available - no active session');
+      if (callback) {
+        process.nextTick(() => callback(error));
+        return;
+      }
+      throw error;
     }
     
     try {
       // Create push promise headers
       const pushHeaders = {
-        ':method': 'GET',
+        ':method': headers[':method'] || 'GET',
         ':path': path,
-        ':scheme': 'https',
-        ':authority': headers[':authority'] || headers['host'] || 'localhost',
-        ...headers
+        ':scheme': headers[':scheme'] || 'https',
+        ':authority': headers[':authority'] || headers['host'] || 'localhost'
       };
       
-      // Create push stream (placeholder implementation)
-      const pushStream = {
-        path,
-        headers: pushHeaders,
-        writeHead: (status, headers) => ({ status, headers }),
-        write: (data) => data,
-        end: (data) => data,
-        on: () => {},
-        emit: () => {}
-      };
+      // Remove pseudo headers from user headers
+      const userHeaders = Object.fromEntries(
+        Object.entries(headers).filter(([key]) => !key.startsWith(':'))
+      );
       
-      this.pushStreams.set(path, pushStream);
+      Object.assign(pushHeaders, userHeaders);
+      
+      // Create push promise through session
+      const pushPromise = this.stream.session.createPushPromise(path, pushHeaders);
+      
+      // Create push stream to fulfill the promise
+      const pushStream = this.stream.session.createPushStream(pushPromise);
+      
+      // Create a response-like wrapper for the push stream
+      const pushResponse = new HTTP3PushResponse(pushStream);
+      
+      // Store in our local collection
+      this.pushStreams.set(path, pushResponse);
       
       if (callback) {
-        process.nextTick(() => callback(null, pushStream));
+        process.nextTick(() => callback(null, pushResponse));
       }
       
-      return pushStream;
+      return pushResponse;
       
     } catch (error) {
       if (callback) {
@@ -282,6 +292,95 @@ export class HTTP3ServerResponse extends Writable {
       headersCount: Object.keys(this.headers).length,
       trailersCount: Object.keys(this.trailers).length,
       pushStreams: this.pushStreams.size
+    };
+  }
+}
+
+/**
+ * HTTP3PushResponse - Wrapper for push stream responses
+ * Provides a response-like interface for server push streams
+ */
+export class HTTP3PushResponse extends HTTP3ServerResponse {
+  constructor(pushStream) {
+    super(pushStream);
+    
+    this.pushStream = pushStream;
+    this.pushId = pushStream.pushId;
+    
+    // Push streams start with headers already sent (promise headers)
+    this.statusCode = 200; // Default for successful push
+    this.statusMessage = 'OK';
+    
+    // Push-specific properties
+    this.pushPromised = true;
+    
+    // Set up push stream event forwarding
+    this._setupPushStreamEvents();
+  }
+  
+  /**
+   * Set up event forwarding from push stream
+   */
+  _setupPushStreamEvents() {
+    if (!this.pushStream) return;
+    
+    this.pushStream.on('error', (error) => {
+      this.emit('error', error);
+    });
+    
+    this.pushStream.on('close', () => {
+      this.emit('close');
+    });
+    
+    this.pushStream.on('cancel', (errorCode) => {
+      this.emit('cancel', errorCode);
+    });
+  }
+  
+  /**
+   * Cancel this push stream
+   */
+  cancel(errorCode = 0x8) { // CANCEL_PUSH
+    if (this.pushStream && this.pushStream.session) {
+      return this.pushStream.session.cancelPushPromise(this.pushId, errorCode);
+    }
+    return false;
+  }
+  
+  /**
+   * Override writeHead for push responses
+   */
+  writeHead(statusCode, statusMessage, headers) {
+    // For push streams, headers were already sent with the promise
+    // Only allow status code updates before sending body
+    if (!this.headersSent) {
+      this.statusCode = statusCode;
+      if (statusMessage && typeof statusMessage === 'string') {
+        this.statusMessage = statusMessage;
+      }
+      
+      // Handle headers parameter
+      const headersObj = (typeof statusMessage === 'object') ? statusMessage : headers;
+      if (headersObj) {
+        for (const [name, value] of Object.entries(headersObj)) {
+          this.setHeader(name, value);
+        }
+      }
+    }
+    
+    return this;
+  }
+  
+  /**
+   * Get push response statistics
+   */
+  get stats() {
+    const baseStats = super.stats;
+    return {
+      ...baseStats,
+      pushId: this.pushId,
+      pushPromised: this.pushPromised,
+      cancelled: this.pushStream?.cancelled || false
     };
   }
 }

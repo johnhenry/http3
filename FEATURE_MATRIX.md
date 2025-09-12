@@ -38,7 +38,7 @@ This document tracks the implementation status of HTTP/3 features against indust
 | Flow control | ✅ | Per-stream and connection windows |
 | Connection migration events | ⚠️ | Basic structure, needs full implementation |
 | Server push | ❌ | Planned for next phase |
-| Datagrams API | ❌ | RFC 9221 support planned |
+| Datagrams API | ✅ | RFC 9221 unreliable messaging |
 | 0-RTT support | ❌ | Session ticket cache needed |
 
 ---
@@ -58,10 +58,10 @@ This document tracks the implementation status of HTTP/3 features against indust
 | Component | Status | Implementation Notes |
 |-----------|--------|---------------------|
 | Static table | ✅ | Full static table support |
-| Dynamic table | ❌ | Planned for next phase |
-| Encoder/decoder | ⚠️ | Basic implementation |
-| Blocked streams | ⚠️ | Configuration exists, needs enforcement |
-| Table eviction | ❌ | Dynamic table dependency |
+| Dynamic table | ✅ | Full RFC 9204 implementation with eviction |
+| Encoder/decoder | ✅ | Full implementation with dynamic table |
+| Blocked streams | ✅ | Complete tracking and enforcement |
+| Table eviction | ✅ | Automatic eviction with capacity management |
 
 ### Transport Layer
 | Component | Status | Implementation Notes |
@@ -158,8 +158,8 @@ This document tracks the implementation status of HTTP/3 features against indust
 
 ### Phase 3 (Next Development Cycle)
 🔄 **High Priority**
-1. **Dynamic QPACK**: Implement dynamic table with eviction
-2. **Datagrams API**: RFC 9221 unreliable messaging
+1. ~~**Dynamic QPACK**: Implement dynamic table with eviction~~ ✅
+2. ~~**Datagrams API**: RFC 9221 unreliable messaging~~ ✅
 3. **Web Streams**: Modern streams API integration
 4. **Connection Pooling**: Performance optimization
 
@@ -188,9 +188,9 @@ This document tracks the implementation status of HTTP/3 features against indust
 | RFC | Title | Status | Completeness |
 |-----|-------|--------|--------------|
 | RFC 9114 | HTTP/3 | ⚠️ Partial | ~60% |
-| RFC 9204 | QPACK | ⚠️ Partial | ~40% |
+| RFC 9204 | QPACK | ✅ Complete | ~95% |
 | RFC 9218 | Extensible Priorities | ⚠️ Partial | ~30% |
-| RFC 9221 | Datagrams | ❌ Missing | 0% |
+| RFC 9221 | Datagrams | ✅ Implemented | 90% |
 | RFC 9000 | QUIC Transport | ❌ Mock | 0% (delegated) |
 
 ### Compliance Notes

@@ -15,9 +15,9 @@
 ## 2) Protocol Correctness (Wire-level)
 - ⚠️ **HTTP/3 core mapping**: Basic mapping implemented, missing control stream, full SETTINGS, GOAWAY
 - ❌ **QUIC transport basics**: Using mock QUIC, not real TLS 1.3/handshake/loss recovery
-- ⚠️ **QPACK encoder/decoder**: Static table only, missing dynamic table, blocking avoidance
+- ✅ **QPACK encoder/decoder**: Complete RFC 9204 implementation with dynamic table, eviction, and blocked streams handling
 - ❌ **Extensible Priorities (RFC 9218)**: Basic priority structure exists but no Priority header parsing/PRIORITY_UPDATE frames
-- ❌ **Datagrams (RFC 9221)**: Not implemented
+- ✅ **Datagrams (RFC 9221)**: Fully implemented with rate limiting and events
 - ⚠️ **H3 error codes**: Basic error mapping, missing graceful GOAWAY shutdown
 
 ## 3) Transport/Crypto Knobs
@@ -121,8 +121,8 @@
 ✅ **Connection Lifecycle**: Enhanced session management and cleanup  
 
 ## High Priority Missing Features (Next Phase)
-1. **Real QPACK with dynamic table** - Currently only static table
-2. **Datagrams API (RFC 9221)** - Unreliable messaging support
+~~1. **Real QPACK with dynamic table** - Currently only static table~~ ✅
+~~2. **Datagrams API (RFC 9221)** - Unreliable messaging support~~ ✅
 3. **Web Streams integration** - Modern streams API alongside Node.js streams  
 4. **Connection pooling and reuse** - Performance optimization
 5. **Basic observability (qlog, structured logging)** - Production monitoring

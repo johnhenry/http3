@@ -23,6 +23,11 @@ export class HTTP3Session extends EventEmitter {
       maxHeaderListSize: 16384,
       maxTableCapacity: 4096,
       blockedStreams: 100,
+      enablePush: true, // Server Push enabled by default
+      maxPushId: 1000, // Maximum push ID
+      h3Datagram: false, // HTTP/3 Datagrams (RFC 9221) - disabled by default
+      maxDatagramSize: 65535, // Maximum datagram size in bytes
+      datagramRateLimit: 1000, // Maximum datagrams per second
       ...options.settings
     };
     
@@ -31,6 +36,23 @@ export class HTTP3Session extends EventEmitter {
     // Flow control
     this.sessionSendWindow = 15728640; // 15MB initial
     this.sessionReceiveWindow = 15728640;
+    
+    // Push promise tracking
+    this.pushPromises = new Map();
+    this.nextPushId = 0;
+    
+    // Datagram state
+    this.datagramStats = {
+      sent: 0,
+      received: 0,
+      dropped: 0,
+      lastSent: null,
+      rateWindow: [], // For rate limiting
+      maxRatePerSecond: this.settings.datagramRateLimit
+    };
+    
+    // Datagram event handling
+    this.datagramCallbacks = new Set();
     
     // Connection info
     this.remoteAddress = quicSession.remoteAddress || null;
@@ -73,6 +95,11 @@ export class HTTP3Session extends EventEmitter {
     this.quicSession.on('migration', (migration) => {
       this.remoteAddress = migration.newAddress || this.remoteAddress;
       this.emit('migration', migration);
+    });
+    
+    // Datagram events
+    this.quicSession.on('datagram', (buffer) => {
+      this._handleDatagramReceived(buffer);
     });
   }
   
@@ -129,7 +156,6 @@ export class HTTP3Session extends EventEmitter {
    * Create mock QUIC stream for testing
    */
   _createMockStream() {
-    const { EventEmitter } = require('events');
     const mockStream = new EventEmitter();
     mockStream.id = `mock-stream-${Date.now()}`;
     mockStream.write = (data, encoding, callback) => {
@@ -237,6 +263,284 @@ export class HTTP3Session extends EventEmitter {
   }
   
   /**
+   * Create push promise for server push
+   */
+  createPushPromise(path, headers = {}) {
+    if (!this.settings.enablePush) {
+      throw new Error('Server Push is disabled');
+    }
+    
+    if (this.nextPushId >= this.settings.maxPushId) {
+      throw new Error('Maximum push ID exceeded');
+    }
+    
+    const pushId = this.nextPushId++;
+    
+    // Create push promise headers
+    const pushHeaders = {
+      ':method': headers[':method'] || 'GET',
+      ':path': path,
+      ':scheme': headers[':scheme'] || 'https',
+      ':authority': headers[':authority'] || 'localhost',
+      ...headers
+    };
+    
+    // Store push promise
+    const pushPromise = {
+      id: pushId,
+      path,
+      headers: pushHeaders,
+      state: 'promised',
+      stream: null
+    };
+    
+    this.pushPromises.set(pushId, pushPromise);
+    
+    // Emit push promise event
+    this.emit('pushPromise', pushPromise);
+    
+    return pushPromise;
+  }
+  
+  /**
+   * Create push stream for fulfilling push promise
+   */
+  createPushStream(pushPromise) {
+    if (!pushPromise || pushPromise.state !== 'promised') {
+      throw new Error('Invalid push promise');
+    }
+    
+    try {
+      // Create new QUIC stream for push
+      const quicStream = this.quicSession.openStream ? 
+        this.quicSession.openStream({ bidirectional: false, pushId: pushPromise.id }) :
+        this._createMockPushStream(pushPromise.id);
+      
+      const streamId = this.nextStreamId;
+      this.nextStreamId += 2; // Push streams follow same numbering
+      
+      // Create HTTP3Stream wrapper  
+      const pushStream = this._createStream(quicStream, streamId, pushPromise.headers);
+      pushStream.pushId = pushPromise.id;
+      pushStream.isPushStream = true;
+      
+      // Update push promise state
+      pushPromise.state = 'active';
+      pushPromise.stream = pushStream;
+      
+      // Store stream
+      this.streams.set(streamId, pushStream);
+      
+      // Emit push stream event to client
+      this.emit('push', pushStream);
+      
+      return pushStream;
+      
+    } catch (error) {
+      pushPromise.state = 'rejected';
+      throw new Error(`Failed to create push stream: ${error.message}`);
+    }
+  }
+  
+  /**
+   * Cancel push promise
+   */
+  cancelPushPromise(pushId, errorCode = 0x8) { // CANCEL_PUSH
+    const pushPromise = this.pushPromises.get(pushId);
+    if (!pushPromise) {
+      return false; // Push promise not found
+    }
+    
+    pushPromise.state = 'cancelled';
+    
+    if (pushPromise.stream) {
+      pushPromise.stream.close();
+    }
+    
+    this.pushPromises.delete(pushId);
+    this.emit('pushCancel', pushId, errorCode);
+    
+    return true;
+  }
+  
+  /**
+   * Create mock push stream for testing
+   */
+  _createMockPushStream(pushId) {
+    const mockStream = this._createMockStream();
+    mockStream.pushId = pushId;
+    mockStream.isPushStream = true;
+    return mockStream;
+  }
+  
+  /**
+   * Send HTTP/3 datagram (RFC 9221)
+   */
+  sendDatagram(data, options = {}) {
+    if (!this.settings.h3Datagram) {
+      throw new Error('HTTP/3 Datagrams not enabled on this session');
+    }
+    
+    // Convert data to Buffer if necessary
+    const buffer = Buffer.isBuffer(data) ? data : Buffer.from(data, options.encoding || 'utf8');
+    
+    // Check size limit
+    if (buffer.length > this.settings.maxDatagramSize) {
+      throw new Error(`Datagram size ${buffer.length} exceeds maximum ${this.settings.maxDatagramSize}`);
+    }
+    
+    // Check rate limit
+    if (!this._checkDatagramRateLimit()) {
+      const error = new Error('Datagram rate limit exceeded');
+      error.code = 'ERR_HTTP3_DATAGRAM_RATE_LIMIT';
+      this.datagramStats.dropped++;
+      throw error;
+    }
+    
+    try {
+      // In a real implementation, this would send the datagram over QUIC
+      if (this.quicSession && typeof this.quicSession.sendDatagram === 'function') {
+        this.quicSession.sendDatagram(buffer);
+      } else {
+        // Mock implementation - emit as if it was sent and received locally
+        process.nextTick(() => {
+          this._handleDatagramReceived(buffer);
+        });
+      }
+      
+      // Update statistics
+      this.datagramStats.sent++;
+      this.datagramStats.lastSent = Date.now();
+      this._updateRateWindow();
+      
+      this.emit('datagramSent', {
+        size: buffer.length,
+        timestamp: Date.now()
+      });
+      
+      return true;
+      
+    } catch (error) {
+      this.datagramStats.dropped++;
+      this.emit('datagramError', error);
+      throw error;
+    }
+  }
+  
+  /**
+   * Subscribe to datagram events
+   */
+  onDatagram(callback) {
+    if (typeof callback !== 'function') {
+      throw new Error('Datagram callback must be a function');
+    }
+    
+    this.datagramCallbacks.add(callback);
+    
+    // Return unsubscribe function
+    return () => {
+      this.datagramCallbacks.delete(callback);
+    };
+  }
+  
+  /**
+   * Check if datagrams are supported and enabled
+   */
+  get datagramsEnabled() {
+    return this.settings.h3Datagram === true;
+  }
+  
+  /**
+   * Get datagram statistics
+   */
+  getDatagramStats() {
+    return {
+      ...this.datagramStats,
+      rateLimitEnabled: this.datagramStats.maxRatePerSecond > 0,
+      currentRate: this._getCurrentDatagramRate()
+    };
+  }
+  
+  /**
+   * Enable/disable datagrams at runtime
+   */
+  setDatagramEnabled(enabled) {
+    this.settings.h3Datagram = Boolean(enabled);
+    this.emit('settingsUpdate', { h3Datagram: this.settings.h3Datagram });
+  }
+  
+  /**
+   * Handle received datagram (internal method)
+   */
+  _handleDatagramReceived(buffer) {
+    if (!this.settings.h3Datagram) {
+      return; // Ignore datagrams if disabled
+    }
+    
+    this.datagramStats.received++;
+    
+    const datagramEvent = {
+      data: buffer,
+      size: buffer.length,
+      timestamp: Date.now()
+    };
+    
+    // Call all registered callbacks
+    for (const callback of this.datagramCallbacks) {
+      try {
+        callback(datagramEvent);
+      } catch (error) {
+        // Don't let callback errors break the session
+        this.emit('error', new Error(`Datagram callback error: ${error.message}`));
+      }
+    }
+    
+    // Emit general datagram event
+    this.emit('datagram', datagramEvent);
+  }
+  
+  /**
+   * Check datagram rate limit
+   */
+  _checkDatagramRateLimit() {
+    if (this.datagramStats.maxRatePerSecond <= 0) {
+      return true; // No rate limit
+    }
+    
+    const now = Date.now();
+    const oneSecondAgo = now - 1000;
+    
+    // Clean old entries from rate window
+    this.datagramStats.rateWindow = this.datagramStats.rateWindow.filter(
+      timestamp => timestamp > oneSecondAgo
+    );
+    
+    return this.datagramStats.rateWindow.length < this.datagramStats.maxRatePerSecond;
+  }
+  
+  /**
+   * Update rate limiting window
+   */
+  _updateRateWindow() {
+    const now = Date.now();
+    this.datagramStats.rateWindow.push(now);
+    
+    // Keep only last second of entries
+    const oneSecondAgo = now - 1000;
+    this.datagramStats.rateWindow = this.datagramStats.rateWindow.filter(
+      timestamp => timestamp > oneSecondAgo
+    );
+  }
+  
+  /**
+   * Get current datagram sending rate
+   */
+  _getCurrentDatagramRate() {
+    const oneSecondAgo = Date.now() - 1000;
+    return this.datagramStats.rateWindow.filter(timestamp => timestamp > oneSecondAgo).length;
+  }
+  
+  /**
    * Trigger connection migration
    */
   migrate(newAddress) {
@@ -286,7 +590,18 @@ export class HTTP3Session extends EventEmitter {
       sessionSendWindow: this.sessionSendWindow,
       sessionReceiveWindow: this.sessionReceiveWindow,
       remoteAddress: this.remoteAddress,
-      localAddress: this.localAddress
+      localAddress: this.localAddress,
+      pushPromises: this.pushPromises.size,
+      nextPushId: this.nextPushId,
+      pushEnabled: this.settings.enablePush,
+      datagramsEnabled: this.settings.h3Datagram,
+      datagramStats: {
+        sent: this.datagramStats.sent,
+        received: this.datagramStats.received,
+        dropped: this.datagramStats.dropped,
+        currentRate: this._getCurrentDatagramRate(),
+        maxRate: this.datagramStats.maxRatePerSecond
+      }
     };
   }
 }

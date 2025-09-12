@@ -191,11 +191,15 @@ function simulateServerRequest(server, headers, clientStream) {
       close: () => {}
     };
     
+    // Create HTTP3Session for server side first
+    const serverSession = new HTTP3Session(serverQuicSession);
+    
     // Create a mock server-side stream
     const serverStream = new EventEmitter();
     serverStream.id = clientStream.streamId;
     serverStream.streamId = clientStream.streamId;
     serverStream.headers = headers;
+    serverStream.session = serverSession; // Add session reference
     serverStream.write = (data, encoding, callback) => {
       // Forward data from server stream to client stream
       clientStream.emit('data', data);
@@ -213,9 +217,6 @@ function simulateServerRequest(server, headers, clientStream) {
       // Send response headers back to client
       clientStream.emit('headers', responseHeaders);
     };
-    
-    // Create HTTP3Session for server side
-    const serverSession = new HTTP3Session(serverQuicSession);
     
     // Trigger the server's stream handler
     setTimeout(() => {

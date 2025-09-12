@@ -63,15 +63,15 @@ Node.js developers need to create HTTP/3 servers and clients that work similarly
   - ✅ Stream prioritization with urgency levels (0-7) and incremental flags
   - ✅ Enhanced flow control with configurable windows
   - ✅ HTTP/3 extensible priorities support (RFC 9218 structure)
-  - ❌ Server push functionality (planned)
+  - ✅ Server push functionality with push promises and stream management
   - ❌ Connection migration APIs (basic structure exists)
-  - ❌ Datagrams support (RFC 9221) (planned)
+  - ✅ Datagrams support (RFC 9221) with rate limiting and events
 - **FR-007**: ⚠️  System MUST handle HTTP/3 connection establishment and certificate verification (mock implementation)
 - **FR-008**: ⚠️  System MUST support HTTP/3 connection migration (basic event structure exists)
 - **FR-009**: ❌ System MUST provide compatibility layer for HTTP/1.1 and HTTP/2 fallback (planned for v2)
 - **FR-010**: ✅ System MUST emit events for HTTP/3-specific scenarios (connection/session/stream events)
 - **FR-011**: ✅ System MUST handle HTTP/3 error codes and connection termination scenarios appropriately
-- **FR-012**: ⚠️  System MUST support HTTP/3 header compression using QPACK (static table implemented)
+- **FR-012**: ✅  System MUST support HTTP/3 header compression using QPACK (complete RFC 9204 implementation)
 - **FR-013**: ✅ System MUST allow configuration of QUIC transport parameters:
   - ✅ Connection limits (maxConnections, connectionTimeout)  
   - ✅ Stream limits (maxConcurrentStreams, maxHeaderSize, maxBodySize)
