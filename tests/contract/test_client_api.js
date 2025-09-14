@@ -3,9 +3,9 @@
  * Tests client request creation and management
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
-import { loadTestCertificates } from '../test_helper.js';
+import { loadTestCertificates, cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Client API Contract', async (t) => {
   await t.test('should export client request functions', async () => {
@@ -128,5 +128,10 @@ test('HTTP/3 Client API Contract', async (t) => {
     } catch (error) {
       assert.fail(`Request function test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

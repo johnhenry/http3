@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { HTTP3ProtocolHandler } from '../../src/services/http3_protocol.js';
 
 describe('HTTP3ProtocolHandler Unit Tests', () => {
@@ -286,5 +287,10 @@ describe('HTTP3ProtocolHandler Unit Tests', () => {
     
     assert.strictEqual(result.type, 'cancelPush');
     assert.strictEqual(cancelPushEmitted, true);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

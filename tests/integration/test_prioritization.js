@@ -2,8 +2,9 @@
  * Integration tests for HTTP/3 stream prioritization
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Stream Prioritization Integration', async (t) => {
   await t.test('should handle stream prioritization', async () => {
@@ -15,5 +16,10 @@ test('HTTP/3 Stream Prioritization Integration', async (t) => {
     } catch (error) {
       assert.fail(`Prioritization test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { QPACKCompressionService } from '../../src/services/qpack_compression.js';
 
 describe('Dynamic QPACK Compression Contract', () => {
@@ -320,5 +321,10 @@ describe('Dynamic QPACK Compression Contract', () => {
       assert.ok(error.message.includes('stream') || error.message.includes('invalid'),
                 'Should handle empty stream ID');
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

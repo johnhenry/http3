@@ -3,8 +3,9 @@
  * Tests stream creation, management, and lifecycle
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Stream Lifecycle API Contract', async (t) => {
   await t.test('stream should have standard properties', async () => {
@@ -171,5 +172,10 @@ test('HTTP/3 Stream Lifecycle API Contract', async (t) => {
     } catch (error) {
       assert.fail(`Stream API test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

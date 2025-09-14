@@ -3,8 +3,9 @@
  * Tests all classes: QuicIntegrationService, QuicSocketWrapper, QuicSessionWrapper, QuicStreamWrapper
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { EventEmitter } from 'events';
 
 test('QUIC Integration Service Comprehensive Contract', async (t) => {
@@ -713,5 +714,10 @@ test('QUIC Integration Service Comprehensive Contract', async (t) => {
     } catch (error) {
       assert.fail(`Integration test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

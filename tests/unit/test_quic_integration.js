@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { QuicIntegrationService } from '../../src/services/quic_integration.js';
 
 describe('QuicIntegrationService Unit Tests', () => {
@@ -474,5 +475,10 @@ describe('QuicSocketWrapper Unit Tests', () => {
       assert.strictEqual(closeEmitted, true);
       assert.strictEqual(listeningEmitted, true);
     }, 20);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

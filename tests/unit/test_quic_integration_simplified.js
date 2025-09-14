@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { QuicIntegrationService } from '../../src/services/quic_integration.js';
 
 describe('Simplified QuicIntegrationService Coverage Tests', () => {
@@ -401,5 +402,10 @@ describe('Simplified QuicIntegrationService Coverage Tests', () => {
     
     assert.strictEqual(wrapper.sessions.size, 1);
     assert.ok(wrapper.sessions.has('default'));
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

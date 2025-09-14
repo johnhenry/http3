@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { EventEmitter } from 'events';
 import { HTTP3ClientRequest } from '../../src/models/http3_client_request.js';
 
@@ -305,5 +306,10 @@ describe('HTTP3ClientRequest Core Functionality Tests', () => {
     };
     
     request._handleResponse(headers);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

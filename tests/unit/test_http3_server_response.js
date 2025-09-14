@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { EventEmitter } from 'events';
 import { HTTP3ServerResponse, HTTP3PushResponse } from '../../src/models/http3_server_response.js';
 
@@ -567,5 +568,10 @@ describe('HTTP3ServerResponse Unit Tests', () => {
     
     assert.strictEqual(sendHeadersCalled, 1);
     assert.strictEqual(response.headersSent, true);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

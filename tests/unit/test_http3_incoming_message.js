@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { EventEmitter } from 'events';
 import { HTTP3IncomingMessage } from '../../src/models/http3_incoming_message.js';
 
@@ -407,5 +408,10 @@ describe('HTTP3IncomingMessage Unit Tests', () => {
         assert.strictEqual(message.statusMessage, expected);
       }
     });
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

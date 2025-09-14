@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { HTTP3ProtocolHandler } from '../../src/services/http3_protocol.js';
 
 describe('HTTP3ProtocolHandler Extended Coverage Tests', () => {
@@ -369,5 +370,10 @@ describe('HTTP3ProtocolHandler Extended Coverage Tests', () => {
     assert.strictEqual(streamState.headersReceived, false, 'Should initialize headers flag');
     assert.strictEqual(streamState.dataReceived, false, 'Should initialize data flag');
     assert.strictEqual(streamState.endReceived, false, 'Should initialize end flag');
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

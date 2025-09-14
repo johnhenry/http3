@@ -3,8 +3,9 @@
  * Additional tests to improve function coverage
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Stream API Enhanced Contract Tests', async (t) => {
   
@@ -345,5 +346,10 @@ test('HTTP/3 Stream API Enhanced Contract Tests', async (t) => {
     } catch (error) {
       assert.ok(true, `Stream pipe test executed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

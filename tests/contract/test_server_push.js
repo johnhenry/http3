@@ -1,9 +1,13 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
 import http3 from '../../src/lib/http3.js';
+import { cleanupTestResources } from '../test_helper.js';
 
 describe('HTTP/3 Server Push Contract', () => {
-  
+  afterEach(async () => {
+    await cleanupTestResources();
+  });
+
   test('should support server push functionality', (t, done) => {
     const server = http3.createServer({
       settings: {

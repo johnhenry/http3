@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { QPACKCompressionService } from '../../src/services/qpack_compression.js';
 
 describe('QPACK Compression Service Unit Tests', () => {
@@ -299,5 +300,10 @@ describe('QPACK Compression Service Unit Tests', () => {
     
     assert.strictEqual(decoded[':method'], 'GET', 'Should encode valid headers');
     assert.strictEqual(decoded['valid-header'], 'value', 'Should encode valid headers');
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

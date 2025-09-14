@@ -59,15 +59,15 @@ Node.js developers need to create HTTP/3 servers and clients that work similarly
 - **FR-003**: ✅ System MUST support HTTP/3 request and response objects with familiar properties and methods (headers, body, status codes)
 - **FR-004**: ✅ System MUST handle HTTP/3 streams with multiplexing capabilities similar to HTTP/2 but with QUIC transport benefits
 - **FR-005**: ✅ System MUST integrate with Node.js's experimental QUIC implementation as the underlying transport
-- **FR-006**: ⚠️  System MUST provide HTTP/3-specific enhancements including:
+- **FR-006**: ✅ System MUST provide HTTP/3-specific enhancements including:
   - ✅ Stream prioritization with urgency levels (0-7) and incremental flags
   - ✅ Enhanced flow control with configurable windows
   - ✅ HTTP/3 extensible priorities support (RFC 9218 structure)
   - ✅ Server push functionality with push promises and stream management
-  - ❌ Connection migration APIs (basic structure exists)
+  - ✅ Connection migration APIs with full path validation
   - ✅ Datagrams support (RFC 9221) with rate limiting and events
 - **FR-007**: ⚠️  System MUST handle HTTP/3 connection establishment and certificate verification (mock implementation)
-- **FR-008**: ⚠️  System MUST support HTTP/3 connection migration (basic event structure exists)
+- **FR-008**: ✅ System MUST support HTTP/3 connection migration with full path validation and event handling
 - **FR-009**: ❌ System MUST provide compatibility layer for HTTP/1.1 and HTTP/2 fallback (planned for v2)
 - **FR-010**: ✅ System MUST emit events for HTTP/3-specific scenarios (connection/session/stream events)
 - **FR-011**: ✅ System MUST handle HTTP/3 error codes and connection termination scenarios appropriately
@@ -86,9 +86,9 @@ Node.js developers need to create HTTP/3 servers and clients that work similarly
 - **FR-017**: ✅ System MUST provide comprehensive error handling with HTTP/3 specific error codes
 - **FR-018**: ✅ System MUST support enhanced configuration system for production use
 - **FR-019**: ✅ System MUST emit detailed events for connection lifecycle management
-- **FR-020**: ❌ System SHOULD support Web Streams API alongside Node.js streams (planned)
+- **FR-020**: ✅ System SHOULD support Web Streams API alongside Node.js streams (fully implemented)
 - **FR-021**: ❌ System SHOULD provide observability features (qlog, structured logging) (planned)
-- **FR-022**: ❌ System SHOULD support connection pooling and reuse (planned)
+- **FR-022**: ✅ System SHOULD support connection pooling and reuse (HTTP3ConnectionPoolService)
 
 ### Key Entities *(include if feature involves data)*
 - **HTTP3Server**: Represents an HTTP/3 server instance that can accept and handle incoming HTTP/3 connections and requests

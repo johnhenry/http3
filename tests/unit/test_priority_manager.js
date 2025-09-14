@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { PriorityManagerService } from '../../src/services/priority_manager.js';
 
 describe('PriorityManagerService Unit Tests', () => {
@@ -350,5 +351,10 @@ describe('PriorityManagerService Unit Tests', () => {
     
     assert.strictEqual(manager1.priorities.size, 1);
     assert.strictEqual(manager2.priorities.size, 1);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

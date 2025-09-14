@@ -3,9 +3,9 @@
  * These tests define the expected API contract and MUST FAIL initially
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
-import { loadTestCertificates } from '../test_helper.js';
+import { loadTestCertificates, cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Server Creation API Contract', async (t) => {
   await t.test('should export createServer function', async () => {
@@ -89,5 +89,10 @@ test('HTTP/3 Server Creation API Contract', async (t) => {
     } catch (error) {
       assert.fail(`Server should have HTTP/3 properties: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

@@ -3,9 +3,9 @@
  * These tests define the expected request/response API contract
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
-import { loadTestCertificates } from '../test_helper.js';
+import { loadTestCertificates, cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Server Request Handling Contract', async (t) => {
   await t.test('request should have standard HTTP properties', async () => {
@@ -121,5 +121,10 @@ test('HTTP/3 Server Request Handling Contract', async (t) => {
     } catch (error) {
       assert.fail(`Server request test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

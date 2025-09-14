@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { StreamMultiplexerService } from '../../src/services/stream_multiplexer.js';
 
 describe('StreamMultiplexerService Unit Tests', () => {
@@ -289,5 +290,10 @@ describe('StreamMultiplexerService Unit Tests', () => {
     const allStreams = multiplexer.getStreams();
     const foundStream = allStreams.find(s => s.id === createdStream.id);
     assert.deepStrictEqual(foundStream.metadata, originalStreamData.metadata);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

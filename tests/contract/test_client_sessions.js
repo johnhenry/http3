@@ -3,8 +3,9 @@
  * Tests client-side session handling and connection management
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Client Session Management Contract', async (t) => {
   await t.test('connect function should establish sessions', async () => {
@@ -155,5 +156,10 @@ test('HTTP/3 Client Session Management Contract', async (t) => {
     } catch (error) {
       assert.fail(`Client settings test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

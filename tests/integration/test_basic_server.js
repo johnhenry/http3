@@ -3,9 +3,9 @@
  * Tests complete server lifecycle and basic request handling
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
-import { loadTestCertificates, QUIC_TEST_CONFIG } from '../test_helper.js';
+import { loadTestCertificates, QUIC_TEST_CONFIG, cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Basic Server Integration', async (t) => {
   await t.test('should create and start HTTP/3 server', async () => {
@@ -269,5 +269,10 @@ test('HTTP/3 Basic Server Integration', async (t) => {
     } catch (error) {
       assert.fail(`Error handling test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

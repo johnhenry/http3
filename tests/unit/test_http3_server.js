@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { EventEmitter } from 'events';
 import { HTTP3Server } from '../../src/models/http3_server.js';
 
@@ -618,5 +619,10 @@ describe('HTTP3Server Unit Tests', () => {
         }, 5);
       });
     });
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

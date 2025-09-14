@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { EventEmitter } from 'events';
 import { HTTP3Session } from '../../src/models/http3_session.js';
 
@@ -803,5 +804,10 @@ describe('HTTP3Session Unit Tests', () => {
     
     assert.strictEqual(result, true);
     assert.strictEqual(session.datagramStats.rateWindow.length, 0);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

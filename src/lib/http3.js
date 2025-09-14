@@ -15,6 +15,15 @@ import { HTTP3ProtocolHandler } from '../services/http3_protocol.js';
 import { QPACKCompressionService } from '../services/qpack_compression.js';
 import { StreamMultiplexerService } from '../services/stream_multiplexer.js';
 import { PriorityManagerService } from '../services/priority_manager.js';
+import { HTTP3ControlStreamService } from '../services/http3_control_stream.js';
+import { HTTP3GoAwayService } from '../services/http3_goaway.js';
+import { HTTP3ServerPushService } from '../services/http3_server_push.js';
+import { HTTP3ConnectionMigrationService } from '../services/http3_connection_migration.js';
+import { HTTP3ConnectionPoolService } from '../services/http3_connection_pool.js';
+
+// Import new APIs
+import { fetch, HTTP3Request, HTTP3Response, HTTP3Headers, AbortController } from './http3_fetch.js';
+import { ReadableStream, WritableStream, TransformStream, StreamUtils } from './http3_web_streams.js';
 
 // Global server registry for integration testing
 const serverRegistry = new Map();
@@ -39,6 +48,28 @@ const protocolHandler = new HTTP3ProtocolHandler();
 const qpackService = new QPACKCompressionService();
 const multiplexerService = new StreamMultiplexerService();
 const priorityService = new PriorityManagerService();
+
+// Initialize new services
+const globalConnectionPool = new HTTP3ConnectionPoolService();
+
+/**
+ * Cleanup global resources - for testing
+ */
+export function cleanup() {
+  if (globalConnectionPool && globalConnectionPool.close) {
+    globalConnectionPool.close();
+  }
+}
+
+// Service factory for per-session services
+function createSessionServices(isServer = false, options = {}) {
+  return {
+    controlStream: new HTTP3ControlStreamService({ isServer, ...options }),
+    goAway: new HTTP3GoAwayService({ isServer, ...options }),
+    serverPush: isServer ? new HTTP3ServerPushService(options) : null,
+    connectionMigration: new HTTP3ConnectionMigrationService(options)
+  };
+}
 
 /**
  * Create an HTTP/3 server
@@ -381,7 +412,22 @@ export {
   HTTP3ProtocolHandler,
   QPACKCompressionService,
   StreamMultiplexerService,
-  PriorityManagerService
+  PriorityManagerService,
+  HTTP3ControlStreamService,
+  HTTP3GoAwayService,
+  HTTP3ServerPushService,
+  HTTP3ConnectionMigrationService,
+  HTTP3ConnectionPoolService,
+  // New APIs
+  fetch,
+  HTTP3Request,
+  HTTP3Response,
+  HTTP3Headers,
+  AbortController,
+  ReadableStream,
+  WritableStream,
+  TransformStream,
+  StreamUtils
 };
 
 // Default export
@@ -406,5 +452,25 @@ export default {
   HTTP3ProtocolHandler,
   QPACKCompressionService,
   StreamMultiplexerService,
-  PriorityManagerService
+  PriorityManagerService,
+  HTTP3ControlStreamService,
+  HTTP3GoAwayService,
+  HTTP3ServerPushService,
+  HTTP3ConnectionMigrationService,
+  HTTP3ConnectionPoolService,
+
+  // Utilities
+  createSessionServices,
+  globalConnectionPool,
+
+  // New APIs
+  fetch,
+  HTTP3Request,
+  HTTP3Response,
+  HTTP3Headers,
+  AbortController,
+  ReadableStream,
+  WritableStream,
+  TransformStream,
+  StreamUtils
 };

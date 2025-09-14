@@ -3,8 +3,9 @@
  * Additional tests to improve function coverage for test_client_sessions.js
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Client Session Management Enhanced Contract Tests', async (t) => {
   
@@ -458,5 +459,10 @@ test('HTTP/3 Client Session Management Enhanced Contract Tests', async (t) => {
       // Constructor validation may not be fully implemented yet
       assert.ok(true, `Client constructor validation test executed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

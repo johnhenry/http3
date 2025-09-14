@@ -3,11 +3,15 @@
  * Tests for improved function coverage of src/lib/http3.js
  */
 
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
 import { EventEmitter } from 'events';
+import { cleanupTestResources } from '../test_helper.js';
 
 describe('HTTP/3 Main Library Unit Tests', () => {
+  afterEach(async () => {
+    await cleanupTestResources();
+  });
   
   test('should export all required functions and constants', async () => {
     const http3 = await import('../../src/lib/http3.js');

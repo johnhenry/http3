@@ -3,9 +3,9 @@
  * Extensive testing to maximize function coverage for server request/response
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
-import { loadTestCertificates } from '../test_helper.js';
+import { loadTestCertificates, cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Server Request Handling Comprehensive Tests', async (t) => {
   
@@ -637,5 +637,10 @@ test('HTTP/3 Server Request Handling Comprehensive Tests', async (t) => {
     } catch (error) {
       assert.ok(true, `Statistics test executed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

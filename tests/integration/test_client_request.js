@@ -2,9 +2,9 @@
  * Integration tests for HTTP/3 client request/response
  */
 
-import { test } from 'node:test';
+import { test, afterEach } from 'node:test';
 import assert from 'node:assert';
-import { loadTestCertificates } from '../test_helper.js';
+import { loadTestCertificates, cleanupTestResources } from '../test_helper.js';
 
 test('HTTP/3 Client Request Integration', async (t) => {
   await t.test('should make successful HTTP/3 request', async () => {
@@ -16,5 +16,10 @@ test('HTTP/3 Client Request Integration', async (t) => {
     } catch (error) {
       assert.fail(`Client request test failed: ${error.message}`);
     }
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

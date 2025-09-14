@@ -1,5 +1,6 @@
-import { test, describe } from 'node:test';
+import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert';
+import { cleanupTestResources } from '../test_helper.js';
 import { EventEmitter } from 'events';
 import { HTTP3Stream } from '../../src/models/http3_stream.js';
 
@@ -384,5 +385,10 @@ describe('HTTP3Stream Simple Tests', () => {
     });
     
     assert.strictEqual(callbackCalled, true);
+  });
+
+  // Global cleanup after all tests
+  afterEach(async () => {
+    await cleanupTestResources();
   });
 });

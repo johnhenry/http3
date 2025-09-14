@@ -66,3 +66,94 @@ export function skipIfNoQuic(test) {
     test.skip('QUIC not available in this Node.js version');
   }
 }
+
+// Selective interval tracking for test cleanup
+const testIntervals = new Set();
+let intervalTrackingEnabled = false;
+
+// Enable interval tracking only during test execution
+export function enableIntervalTracking() {
+  intervalTrackingEnabled = true;
+}
+
+// Disable interval tracking
+export function disableIntervalTracking() {
+  intervalTrackingEnabled = false;
+}
+
+const originalSetInterval = globalThis.setInterval;
+const originalClearInterval = globalThis.clearInterval;
+
+// Override setInterval to track only when enabled
+globalThis.setInterval = function(callback, delay, ...args) {
+  const intervalId = originalSetInterval.call(this, callback, delay, ...args);
+  if (intervalTrackingEnabled) {
+    testIntervals.add(intervalId);
+  }
+  return intervalId;
+};
+
+// Override clearInterval to untrack intervals
+globalThis.clearInterval = function(intervalId) {
+  testIntervals.delete(intervalId);
+  return originalClearInterval.call(this, intervalId);
+};
+
+/**
+ * Cleanup function to close any hanging resources
+ * Call this in afterEach or after hooks to prevent test hanging
+ */
+export async function cleanupTestResources() {
+  try {
+    // Clean up fetch API global connection pool
+    const fetchModule = await import('../src/lib/http3_fetch.js');
+    if (fetchModule.cleanup) {
+      fetchModule.cleanup();
+    }
+  } catch (error) {
+    // Ignore cleanup errors
+  }
+
+  try {
+    // Clean up main http3 library global services
+    const http3Module = await import('../src/lib/http3.js');
+    if (http3Module.cleanup) {
+      http3Module.cleanup();
+    }
+  } catch (error) {
+    // Ignore cleanup errors
+  }
+
+  // Clear any remaining test intervals
+  for (const intervalId of testIntervals) {
+    try {
+      originalClearInterval.call(globalThis, intervalId);
+    } catch (error) {
+      // Ignore errors clearing intervals
+    }
+  }
+  testIntervals.clear();
+}
+
+// Auto-cleanup on process exit
+process.on('exit', () => {
+  // Clear any remaining intervals on exit
+  for (const intervalId of testIntervals) {
+    try {
+      originalClearInterval.call(globalThis, intervalId);
+    } catch (error) {
+      // Ignore errors clearing intervals
+    }
+  }
+});
+
+// Auto-cleanup on SIGINT and SIGTERM
+process.on('SIGINT', async () => {
+  await cleanupTestResources();
+  process.exit(0);
+});
+
+process.on('SIGTERM', async () => {
+  await cleanupTestResources();
+  process.exit(0);
+});
