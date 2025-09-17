@@ -26,42 +26,40 @@ describe('QuicIntegrationService Unit Tests', () => {
   
   test('should check QUIC support', () => {
     const service = new QuicIntegrationService();
-    
-    // QUIC support will likely be false in test environment
+
+    // QUIC support detection should return a boolean
     assert.strictEqual(typeof service.quicSupported, 'boolean');
-    
-    if (service.quicSupported) {
-      assert.ok(service.quic);
-    } else {
-      // In test environment, QUIC is likely not supported
-      assert.strictEqual(service.quic, null);
-    }
+
+    // With lazy loading, service.quic starts as null regardless of support detection
+    assert.strictEqual(service.quic, null);
+
+    // If QUIC is supported by flag detection but module loading fails, that's handled in getQuicModule()
   });
   
-  test('should throw error when creating server socket without QUIC support', () => {
+  test('should throw error when creating server socket without QUIC support', async () => {
     const service = new QuicIntegrationService();
-    
+
     if (!service.quicSupported) {
-      assert.throws(() => {
-        service.createServerSocket();
+      await assert.rejects(async () => {
+        await service.createServerSocket();
       }, /QUIC not supported/);
     }
   });
   
-  test('should throw error when creating client socket without QUIC support', () => {
+  test('should throw error when creating client socket without QUIC support', async () => {
     const service = new QuicIntegrationService();
-    
+
     if (!service.quicSupported) {
-      assert.throws(() => {
-        service.createClientSocket();
+      await assert.rejects(async () => {
+        await service.createClientSocket();
       }, /QUIC not supported/);
     }
   });
   
-  test('should return capabilities', () => {
+  test('should return capabilities', async () => {
     const service = new QuicIntegrationService();
-    
-    const capabilities = service.getCapabilities();
+
+    const capabilities = await service.getCapabilities();
     
     assert.ok(capabilities);
     assert.strictEqual(typeof capabilities.supported, 'boolean');
@@ -80,11 +78,11 @@ describe('QuicIntegrationService Unit Tests', () => {
     }
   });
   
-  test('should handle QUIC version detection', () => {
+  test('should handle QUIC version detection', async () => {
     const service = new QuicIntegrationService();
-    
-    const version = service._getQuicVersion();
-    
+
+    const version = await service._getQuicVersion();
+
     if (service.quicSupported) {
       assert.ok(typeof version === 'string');
     } else {
@@ -92,9 +90,9 @@ describe('QuicIntegrationService Unit Tests', () => {
     }
   });
   
-  test('should mock QUIC support for testing', () => {
+  test('should mock QUIC support for testing', async () => {
     const service = new QuicIntegrationService();
-    
+
     // Mock QUIC support
     service.quicSupported = true;
     service.quic = {
@@ -107,19 +105,19 @@ describe('QuicIntegrationService Unit Tests', () => {
         QUIC_VERSION: '1.0'
       }
     };
-    
-    const capabilities = service.getCapabilities();
+
+    const capabilities = await service.getCapabilities();
     assert.strictEqual(capabilities.supported, true);
     assert.strictEqual(capabilities.version, '1.0');
     assert.strictEqual(capabilities.features.connectionMigration, true);
-    
-    const version = service._getQuicVersion();
+
+    const version = await service._getQuicVersion();
     assert.strictEqual(version, '1.0');
   });
   
-  test('should handle server socket creation with mock QUIC', () => {
+  test('should handle server socket creation with mock QUIC', async () => {
     const service = new QuicIntegrationService();
-    
+
     // Mock QUIC support and socket
     service.quicSupported = true;
     service.quic = {
@@ -131,15 +129,15 @@ describe('QuicIntegrationService Unit Tests', () => {
         _options: options
       })
     };
-    
+
     const options = {
       address: '127.0.0.1',
       port: 4433,
       cert: 'test-cert',
       key: 'test-key'
     };
-    
-    const socketWrapper = service.createServerSocket(options);
+
+    const socketWrapper = await service.createServerSocket(options);
     
     assert.ok(socketWrapper);
     assert.strictEqual(socketWrapper.type, 'server');
@@ -147,9 +145,9 @@ describe('QuicIntegrationService Unit Tests', () => {
     assert.ok(socketWrapper.sessions instanceof Map);
   });
   
-  test('should handle client socket creation with mock QUIC', () => {
+  test('should handle client socket creation with mock QUIC', async () => {
     const service = new QuicIntegrationService();
-    
+
     // Mock QUIC support and socket
     service.quicSupported = true;
     service.quic = {
@@ -160,14 +158,14 @@ describe('QuicIntegrationService Unit Tests', () => {
         _options: options
       })
     };
-    
+
     const options = {
       clientOptions: {
         alpn: 'h3'
       }
     };
-    
-    const socketWrapper = service.createClientSocket(options);
+
+    const socketWrapper = await service.createClientSocket(options);
     
     assert.ok(socketWrapper);
     assert.strictEqual(socketWrapper.type, 'client');
@@ -175,9 +173,9 @@ describe('QuicIntegrationService Unit Tests', () => {
     assert.ok(socketWrapper.sessions instanceof Map);
   });
   
-  test('should handle socket creation errors', () => {
+  test('should handle socket creation errors', async () => {
     const service = new QuicIntegrationService();
-    
+
     // Mock QUIC support but make createQuicSocket throw
     service.quicSupported = true;
     service.quic = {
@@ -185,92 +183,92 @@ describe('QuicIntegrationService Unit Tests', () => {
         throw new Error('Mock socket creation error');
       }
     };
-    
-    assert.throws(() => {
-      service.createServerSocket();
+
+    await assert.rejects(async () => {
+      await service.createServerSocket();
     }, /Failed to create QUIC server socket: Mock socket creation error/);
-    
-    assert.throws(() => {
-      service.createClientSocket();
+
+    await assert.rejects(async () => {
+      await service.createClientSocket();
     }, /Failed to create QUIC client socket: Mock socket creation error/);
   });
   
-  test('should handle missing QUIC version gracefully', () => {
+  test('should handle missing QUIC version gracefully', async () => {
     const service = new QuicIntegrationService();
-    
+
     // Mock QUIC support but without version constants
     service.quicSupported = true;
     service.quic = {};
-    
-    const version = service._getQuicVersion();
+
+    const version = await service._getQuicVersion();
     assert.strictEqual(version, '1.0'); // Should fallback to '1.0'
   });
 });
 
 describe('QuicSocketWrapper Unit Tests', () => {
   
-  test('should wrap socket correctly', () => {
+  test('should wrap socket correctly', async () => {
     const mockSocket = {
       on: () => {},
       address: () => ({ address: '::1', port: 4433 }),
       close: () => {},
       listen: () => {}
     };
-    
+
     // Access the QuicSocketWrapper through the service
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
+
+    const wrapper = await service.createServerSocket();
     
     assert.strictEqual(wrapper.type, 'server');
     assert.strictEqual(wrapper.socket, mockSocket);
     assert.ok(wrapper.sessions instanceof Map);
   });
   
-  test('should handle socket address method', () => {
+  test('should handle socket address method', async () => {
     const mockSocket = {
       on: () => {},
       address: () => ({ address: '127.0.0.1', port: 8080 }),
       close: () => {},
       listen: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
+
+    const wrapper = await service.createServerSocket();
     const address = wrapper.address();
     
     assert.deepStrictEqual(address, { address: '127.0.0.1', port: 8080 });
   });
   
-  test('should handle socket without address method', () => {
+  test('should handle socket without address method', async () => {
     const mockSocket = {
       on: () => {},
       close: () => {},
       listen: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
+
+    const wrapper = await service.createServerSocket();
     const address = wrapper.address();
     
     assert.strictEqual(address, null);
   });
   
-  test('should handle close method', (t, done) => {
+  test('should handle close method', async (t) => {
     let closeCalled = false;
     const mockSocket = {
       on: () => {},
@@ -280,21 +278,23 @@ describe('QuicSocketWrapper Unit Tests', () => {
       },
       listen: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
-    wrapper.close(() => {
-      assert.strictEqual(closeCalled, true);
-      done();
+
+    const wrapper = await service.createServerSocket();
+    await new Promise((resolve) => {
+      wrapper.close(() => {
+        assert.strictEqual(closeCalled, true);
+        resolve();
+      });
     });
   });
   
-  test('should handle close method without callback', () => {
+  test('should handle close method without callback', async () => {
     let closeCalled = false;
     const mockSocket = {
       on: () => {},
@@ -303,26 +303,26 @@ describe('QuicSocketWrapper Unit Tests', () => {
       },
       listen: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
+
+    const wrapper = await service.createServerSocket();
     wrapper.close();
     assert.strictEqual(closeCalled, true);
   });
   
-  test('should handle connect method for client socket', () => {
+  test('should handle connect method for client socket', async () => {
     let connectCalled = false;
     let connectOptions = null;
     const mockSession = {
       id: 'test-session',
       on: () => {}
     };
-    
+
     const mockSocket = {
       on: () => {},
       connect: (options) => {
@@ -332,14 +332,14 @@ describe('QuicSocketWrapper Unit Tests', () => {
       },
       close: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createClientSocket();
+
+    const wrapper = await service.createClientSocket();
     const options = { hostname: 'example.com', port: 443 };
     const sessionWrapper = wrapper.connect(options);
     
@@ -349,27 +349,27 @@ describe('QuicSocketWrapper Unit Tests', () => {
     assert.strictEqual(wrapper.sessions.size, 1);
   });
   
-  test('should throw error when calling connect on server socket', () => {
+  test('should throw error when calling connect on server socket', async () => {
     const mockSocket = {
       on: () => {},
       listen: () => {},
       close: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
+
+    const wrapper = await service.createServerSocket();
     
     assert.throws(() => {
       wrapper.connect({ hostname: 'example.com' });
     }, /connect\(\) is only available for client sockets/);
   });
   
-  test('should handle listen method for server socket', () => {
+  test('should handle listen method for server socket', async () => {
     let listenCalled = false;
     const mockSocket = {
       on: () => {},
@@ -379,50 +379,50 @@ describe('QuicSocketWrapper Unit Tests', () => {
       },
       close: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
+
+    const wrapper = await service.createServerSocket();
     wrapper.listen();
     
     assert.strictEqual(listenCalled, true);
   });
   
-  test('should throw error when calling listen on client socket', () => {
+  test('should throw error when calling listen on client socket', async () => {
     const mockSocket = {
       on: () => {},
       connect: () => {},
       close: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createClientSocket();
+
+    const wrapper = await service.createClientSocket();
     
     assert.throws(() => {
       wrapper.listen();
     }, /listen\(\) is only available for server sockets/);
   });
   
-  test('should handle socket events', () => {
+  test('should handle socket events', async () => {
     let sessionEmitted = false;
     let errorEmitted = false;
     let closeEmitted = false;
     let listeningEmitted = false;
-    
+
     const mockSession = {
       id: 'test-session',
       on: () => {}
     };
-    
+
     const mockSocket = {
       on: (event, handler) => {
         // Simulate events
@@ -441,40 +441,43 @@ describe('QuicSocketWrapper Unit Tests', () => {
       listen: () => {},
       close: () => {}
     };
-    
+
     const service = new QuicIntegrationService();
     service.quicSupported = true;
     service.quic = {
       createQuicSocket: () => mockSocket
     };
-    
-    const wrapper = service.createServerSocket();
-    
+
+    const wrapper = await service.createServerSocket();
+
     wrapper.on('session', (session) => {
       sessionEmitted = true;
       assert.ok(session);
     });
-    
+
     wrapper.on('error', (error) => {
       errorEmitted = true;
       assert.ok(error instanceof Error);
     });
-    
+
     wrapper.on('close', () => {
       closeEmitted = true;
     });
-    
+
     wrapper.on('listening', () => {
       listeningEmitted = true;
     });
-    
+
     // Wait for events to be emitted
-    setTimeout(() => {
-      assert.strictEqual(sessionEmitted, true);
-      assert.strictEqual(errorEmitted, true);
-      assert.strictEqual(closeEmitted, true);
-      assert.strictEqual(listeningEmitted, true);
-    }, 20);
+    await new Promise((resolve) => {
+      setTimeout(() => {
+        assert.strictEqual(sessionEmitted, true);
+        assert.strictEqual(errorEmitted, true);
+        assert.strictEqual(closeEmitted, true);
+        assert.strictEqual(listeningEmitted, true);
+        resolve();
+      }, 20);
+    });
   });
 
   // Global cleanup after all tests

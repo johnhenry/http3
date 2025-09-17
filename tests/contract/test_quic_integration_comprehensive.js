@@ -50,7 +50,7 @@ test('QUIC Integration Service Comprehensive Contract', async (t) => {
       
       if (service.quicSupported) {
         try {
-          const serverSocket = service.createServerSocket(serverOptions);
+          const serverSocket = await service.createServerSocket(serverOptions);
           assert.ok(serverSocket, 'Should create server socket when QUIC supported');
           assert.strictEqual(serverSocket.type, 'server', 'Server socket should have correct type');
         } catch (error) {
@@ -59,7 +59,7 @@ test('QUIC Integration Service Comprehensive Contract', async (t) => {
         }
       } else {
         try {
-          service.createServerSocket(serverOptions);
+          await service.createServerSocket(serverOptions);
           assert.fail('Should throw when QUIC not supported');
         } catch (error) {
           assert.strictEqual(error.message, 'QUIC not supported', 'Should throw QUIC not supported error');
@@ -74,7 +74,7 @@ test('QUIC Integration Service Comprehensive Contract', async (t) => {
       
       if (service.quicSupported) {
         try {
-          const clientSocket = service.createClientSocket(clientOptions);
+          const clientSocket = await service.createClientSocket(clientOptions);
           assert.ok(clientSocket, 'Should create client socket when QUIC supported');
           assert.strictEqual(clientSocket.type, 'client', 'Client socket should have correct type');
         } catch (error) {
@@ -83,7 +83,7 @@ test('QUIC Integration Service Comprehensive Contract', async (t) => {
         }
       } else {
         try {
-          service.createClientSocket(clientOptions);
+          await service.createClientSocket(clientOptions);
           assert.fail('Should throw when QUIC not supported');
         } catch (error) {
           assert.strictEqual(error.message, 'QUIC not supported', 'Should throw QUIC not supported error');
@@ -101,7 +101,7 @@ test('QUIC Integration Service Comprehensive Contract', async (t) => {
       const service = new QuicIntegrationService();
       
       // Test getCapabilities
-      const capabilities = service.getCapabilities();
+      const capabilities = await service.getCapabilities();
       assert.ok(typeof capabilities === 'object', 'Capabilities should be object');
       assert.ok('supported' in capabilities, 'Should have supported property');
       assert.ok('version' in capabilities, 'Should have version property');
@@ -119,7 +119,7 @@ test('QUIC Integration Service Comprehensive Contract', async (t) => {
       }
       
       // Test _getQuicVersion method
-      const version = service._getQuicVersion();
+      const version = await service._getQuicVersion();
       if (service.quicSupported) {
         assert.ok(typeof version === 'string', 'Version should be string when supported');
         assert.ok(version.length > 0, 'Version should not be empty');
